@@ -93,14 +93,21 @@ export default function Payments() {
   const onWithdraw = async (data: z.infer<typeof withdrawalSchema>) => {
     setIsWithdrawing(true);
     try {
-      const res = await apiRequest("POST", "/api/withdrawals", data);
+      const res = await fetch("/api/withdrawals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      
+      const responseData = await res.json();
+      
       if (res.ok) {
-        const withdrawal = await res.json();
         queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
         queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
         setReceipt({
           type: "withdrawal",
-          id: withdrawal.id ? `WD-${withdrawal.id}-${Math.random().toString(36).substring(2, 10).toUpperCase()}` : generateLongId("WD"),
+          id: responseData.id ? `WD-${responseData.id}-${Math.random().toString(36).substring(2, 10).toUpperCase()}` : generateLongId("WD"),
           amount: data.amount,
           recipient: data.accountName,
           accountNumber: data.accountNumber,
@@ -109,16 +116,15 @@ export default function Payments() {
           status: "pending",
         });
       } else {
-        const err = await res.json();
-        if (err.code === "WITHDRAWAL_NOT_ACTIVATED" || err.code === "BELOW_MINIMUM") {
-          setWithdrawalError(err);
+        if (responseData.code === "WITHDRAWAL_NOT_ACTIVATED" || responseData.code === "BELOW_MINIMUM") {
+          setWithdrawalError(responseData);
           setErrorDrawerOpen(true);
         } else {
-          toast({ title: "Withdrawal failed", description: err.message, variant: "destructive" });
+          toast({ title: "Withdrawal failed", description: responseData.message || "An error occurred", variant: "destructive" });
         }
       }
     } catch (err: any) {
-      toast({ title: "Withdrawal failed", description: err.message, variant: "destructive" });
+      toast({ title: "Withdrawal failed", description: err.message || "An error occurred", variant: "destructive" });
     } finally {
       setIsWithdrawing(false);
     }
