@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ArrowRight, Loader2, CheckCircle2, Building2, Send, Wallet, Share2, Clock } from "lucide-react";
+import { ArrowRight, Loader2, CheckCircle2, Building2, Send, Wallet, Share2, Clock, AlertCircle, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -12,6 +12,15 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 
 const transferSchema = z.object({
   title: z.string().min(2, "Phone or Email is required"),
@@ -35,12 +44,23 @@ const generateLongId = (prefix: string) => {
   return `${prefix}-${timestamp}-${random}-${moreRandom}`;
 };
 
+interface WithdrawalError {
+  code: string;
+  message: string;
+  minDepositRequired?: string;
+  totalDeposited?: string;
+  remainingToActivate?: string;
+  minWithdrawalAmount?: string;
+}
+
 export default function Payments() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { mutate, isPending } = useCreateTransaction();
   const [receipt, setReceipt] = useState<any>(null);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [withdrawalError, setWithdrawalError] = useState<WithdrawalError | null>(null);
+  const [errorDrawerOpen, setErrorDrawerOpen] = useState(false);
 
   const transferForm = useForm<z.infer<typeof transferSchema>>({
     resolver: zodResolver(transferSchema),
@@ -90,7 +110,12 @@ export default function Payments() {
         });
       } else {
         const err = await res.json();
-        throw new Error(err.message);
+        if (err.code === "WITHDRAWAL_NOT_ACTIVATED" || err.code === "BELOW_MINIMUM") {
+          setWithdrawalError(err);
+          setErrorDrawerOpen(true);
+        } else {
+          toast({ title: "Withdrawal failed", description: err.message, variant: "destructive" });
+        }
       }
     } catch (err: any) {
       toast({ title: "Withdrawal failed", description: err.message, variant: "destructive" });
@@ -266,6 +291,82 @@ export default function Payments() {
           </form>
         </TabsContent>
       </Tabs>
+
+      <Drawer open={errorDrawerOpen} onOpenChange={setErrorDrawerOpen}>
+        <DrawerContent>
+          <DrawerHeader className="text-center">
+            <div className="mx-auto mb-4 w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 text-destructive" />
+            </div>
+            <DrawerTitle className="text-xl">
+              {withdrawalError?.code === "WITHDRAWAL_NOT_ACTIVATED" 
+                ? "Account Not Activated" 
+                : "Minimum Amount Required"}
+            </DrawerTitle>
+            <DrawerDescription className="text-base mt-2">
+              {withdrawalError?.code === "WITHDRAWAL_NOT_ACTIVATED" ? (
+                <span>
+                  Withdrawals cannot be completed unless funds are manually added to your account. 
+                  To activate your account for withdrawals, you need to deposit at least{" "}
+                  <strong className="text-foreground">€{withdrawalError?.minDepositRequired}</strong> into your account.
+                </span>
+              ) : (
+                <span>
+                  You can only withdraw a minimum of{" "}
+                  <strong className="text-foreground">€{withdrawalError?.minWithdrawalAmount}</strong>.
+                  Please enter a higher amount to proceed.
+                </span>
+              )}
+            </DrawerDescription>
+          </DrawerHeader>
+          
+          {withdrawalError?.code === "WITHDRAWAL_NOT_ACTIVATED" && (
+            <div className="px-6 py-4">
+              <Card className="border border-border/50">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Required deposit</span>
+                    <span className="font-semibold">€{withdrawalError?.minDepositRequired}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Your deposits</span>
+                    <span className="font-semibold">€{withdrawalError?.totalDeposited}</span>
+                  </div>
+                  <div className="border-t pt-3 flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Remaining to activate</span>
+                    <span className="font-bold text-primary">€{withdrawalError?.remainingToActivate}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+          
+          <DrawerFooter className="gap-3">
+            {withdrawalError?.code === "WITHDRAWAL_NOT_ACTIVATED" && (
+              <Button 
+                onClick={() => {
+                  setErrorDrawerOpen(false);
+                  setLocation("/add-funds");
+                }} 
+                className="w-full h-12 rounded-xl font-bold no-default-hover-elevate no-default-active-elevate"
+                data-testid="button-add-funds-drawer"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Funds Now
+              </Button>
+            )}
+            <DrawerClose asChild>
+              <Button 
+                variant="outline" 
+                className="w-full h-12 rounded-xl font-semibold"
+                data-testid="button-close-drawer"
+              >
+                Close
+              </Button>
+            </DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
