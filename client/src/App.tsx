@@ -11,6 +11,7 @@ import History from "@/pages/History";
 import Profile from "@/pages/Profile";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
+import AddFunds from "@/pages/AddFunds";
 import { useUser } from "@/hooks/use-user";
 import { Loader2 } from "lucide-react";
 
@@ -26,13 +27,6 @@ const AccountSettings = () => (
   <div className="p-4">
     <h1 className="text-xl font-bold mb-4">Account Settings</h1>
     <p className="text-muted-foreground text-sm">Update your personal information and account preferences.</p>
-  </div>
-);
-
-const AddFunds = () => (
-  <div className="p-4">
-    <h1 className="text-xl font-bold mb-4">Add Funds</h1>
-    <p className="text-muted-foreground text-sm">Top up your account using various payment methods.</p>
   </div>
 );
 
