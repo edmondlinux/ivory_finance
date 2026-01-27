@@ -43,10 +43,20 @@ export const withdrawals = pgTable("withdrawals", {
   date: timestamp("date").defaultNow().notNull(),
 });
 
+export const userSettings = pgTable("user_settings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  minDepositToActivate: numeric("min_deposit_to_activate").default("50").notNull(),
+  minWithdrawalAmount: numeric("min_withdrawal_amount").default("10").notNull(),
+  totalDeposited: numeric("total_deposited").default("0").notNull(),
+  withdrawalEnabled: boolean("withdrawal_enabled").default(false).notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, date: true });
 export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true });
 export const insertWithdrawalSchema = createInsertSchema(withdrawals).omit({ id: true, date: true });
+export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -56,3 +66,5 @@ export type Account = typeof accounts.$inferSelect;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type Withdrawal = typeof withdrawals.$inferSelect;
 export type InsertWithdrawal = z.infer<typeof insertWithdrawalSchema>;
+export type UserSettings = typeof userSettings.$inferSelect;
+export type InsertUserSettings = z.infer<typeof insertUserSettingsSchema>;

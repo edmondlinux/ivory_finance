@@ -1,4 +1,4 @@
-import { users, transactions, accounts, withdrawals, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal } from "@shared/schema";
+import { users, transactions, accounts, withdrawals, userSettings, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal, type UserSettings, type InsertUserSettings } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 import session from "express-session";
@@ -21,6 +21,11 @@ export interface IStorage {
   updateAccountBalance(userId: number, amount: string): Promise<void>;
 
   createWithdrawal(userId: number, withdrawal: Omit<InsertWithdrawal, "userId">): Promise<Withdrawal>;
+  
+  getUserSettings(userId: number): Promise<UserSettings | undefined>;
+  createUserSettings(userId: number): Promise<UserSettings>;
+  updateUserSettings(userId: number, updates: Partial<Omit<InsertUserSettings, "userId">>): Promise<UserSettings>;
+  addDeposit(userId: number, amount: string): Promise<void>;
   
   claimPendingTransfers(user: User): Promise<void>;
   processExpiredTransfers(): Promise<void>;
@@ -100,6 +105,43 @@ export class DatabaseStorage implements IStorage {
       .values({ ...insertWithdrawal, userId })
       .returning();
     return withdrawal;
+  }
+
+  async getUserSettings(userId: number): Promise<UserSettings | undefined> {
+    const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    return settings;
+  }
+
+  async createUserSettings(userId: number): Promise<UserSettings> {
+    const [settings] = await db.insert(userSettings).values({ userId }).returning();
+    return settings;
+  }
+
+  async updateUserSettings(userId: number, updates: Partial<Omit<InsertUserSettings, "userId">>): Promise<UserSettings> {
+    const [settings] = await db
+      .update(userSettings)
+      .set(updates)
+      .where(eq(userSettings.userId, userId))
+      .returning();
+    return settings;
+  }
+
+  async addDeposit(userId: number, amount: string): Promise<void> {
+    const settings = await this.getUserSettings(userId);
+    if (!settings) {
+      await this.createUserSettings(userId);
+    }
+    
+    const currentSettings = await this.getUserSettings(userId);
+    const newTotal = Number(currentSettings!.totalDeposited) + Number(amount);
+    const minRequired = Number(currentSettings!.minDepositToActivate);
+    
+    await db.update(userSettings)
+      .set({ 
+        totalDeposited: newTotal.toString(),
+        withdrawalEnabled: newTotal >= minRequired
+      })
+      .where(eq(userSettings.userId, userId));
   }
 
   async claimPendingTransfers(user: User): Promise<void> {
