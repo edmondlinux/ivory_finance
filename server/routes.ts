@@ -74,6 +74,41 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/user-settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    let settings = await storage.getUserSettings(req.user.id);
+    if (!settings) {
+      settings = await storage.createUserSettings(req.user.id);
+    }
+    res.json(settings);
+  });
+
+  app.post("/api/add-funds", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { amount } = req.body;
+      if (!amount || Number(amount) <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      
+      await storage.updateAccountBalance(req.user.id, amount.toString());
+      await storage.addDeposit(req.user.id, amount.toString());
+      await storage.createTransaction(req.user.id, {
+        title: "Funds Added",
+        amount: amount.toString(),
+        type: "credit",
+        category: "deposit",
+        icon: "plus",
+        status: "completed"
+      });
+      
+      const settings = await storage.getUserSettings(req.user.id);
+      res.status(201).json({ message: "Funds added successfully", settings });
+    } catch (err) {
+      res.status(400).json({ message: "Failed to add funds" });
+    }
+  });
+
   app.post("/api/withdrawals", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -81,8 +116,35 @@ export async function registerRoutes(
       const accountsList = await storage.getAccounts(req.user.id);
       const primaryAccount = accountsList[0];
 
+      let settings = await storage.getUserSettings(req.user.id);
+      if (!settings) {
+        settings = await storage.createUserSettings(req.user.id);
+      }
+
+      if (!settings.withdrawalEnabled) {
+        const remaining = Number(settings.minDepositToActivate) - Number(settings.totalDeposited);
+        return res.status(403).json({ 
+          code: "WITHDRAWAL_NOT_ACTIVATED",
+          message: `Withdrawals are not yet activated. You need to deposit at least €${settings.minDepositToActivate} to activate withdrawals.`,
+          minDepositRequired: settings.minDepositToActivate,
+          totalDeposited: settings.totalDeposited,
+          remainingToActivate: remaining > 0 ? remaining.toString() : "0"
+        });
+      }
+
+      if (Number(input.amount) < Number(settings.minWithdrawalAmount)) {
+        return res.status(400).json({ 
+          code: "BELOW_MINIMUM",
+          message: `Minimum withdrawal amount is €${settings.minWithdrawalAmount}`,
+          minWithdrawalAmount: settings.minWithdrawalAmount
+        });
+      }
+
       if (Number(primaryAccount.balance) < Number(input.amount)) {
-        return res.status(400).json({ message: "Insufficient balance" });
+        return res.status(400).json({ 
+          code: "INSUFFICIENT_BALANCE",
+          message: "Insufficient balance" 
+        });
       }
 
       const withdrawal = await storage.createWithdrawal(req.user.id, { ...input, status: "pending" });
