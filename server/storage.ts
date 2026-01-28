@@ -36,6 +36,10 @@ export interface IStorage {
   updateUserPushToken(userId: number, token: string | null): Promise<void>;
   updateUserInfo(userId: number, info: Partial<User>): Promise<User>;
 
+  getNotifications(userId: number): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationAsRead(notificationId: number): Promise<void>;
+
   sessionStore: session.Store;
 }
 
@@ -224,6 +228,24 @@ export class DatabaseStorage implements IStorage {
   async updateUserInfo(userId: number, info: Partial<User>): Promise<User> {
     const [user] = await db.update(users).set(info).where(eq(users.id, userId)).returning();
     return user;
+  }
+
+  async getNotifications(userId: number): Promise<Notification[]> {
+    return await db.select().from(notifications).where(
+      or(
+        eq(notifications.userId, userId),
+        sql`${notifications.userId} IS NULL`
+      )
+    ).orderBy(sql`${notifications.date} DESC`);
+  }
+
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const [notification] = await db.insert(notifications).values(insertNotification).returning();
+    return notification;
+  }
+
+  async markNotificationAsRead(notificationId: number): Promise<void> {
+    await db.update(notifications).set({ read: true }).where(eq(notifications.id, notificationId));
   }
 }
 

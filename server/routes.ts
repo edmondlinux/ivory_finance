@@ -269,8 +269,27 @@ export async function registerRoutes(
   app.post("/api/admin/notify", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isAdmin) return res.sendStatus(403);
     const { userId, title, message } = req.body;
-    // In a real app, this would trigger a push notification service
+    
+    await storage.createNotification({
+      userId: userId ? parseInt(userId) : null,
+      title,
+      message,
+      read: false
+    });
+
     console.log(`Notification to ${userId || 'ALL'}: [${title}] ${message}`);
+    res.sendStatus(200);
+  });
+
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const notifications = await storage.getNotifications(req.user.id);
+    res.json(notifications);
+  });
+
+  app.post("/api/notifications/:id/read", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.markNotificationAsRead(parseInt(req.params.id));
     res.sendStatus(200);
   });
 
