@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   address: text("address").notNull(),
   isAdmin: boolean("is_admin").default(false).notNull(),
   pushToken: text("push_token"),
+  pushSubscription: text("push_subscription"),
 });
 
 export const transactions = pgTable("transactions", {

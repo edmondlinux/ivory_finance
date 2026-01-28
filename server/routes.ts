@@ -7,6 +7,18 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { insertWithdrawalSchema } from "@shared/schema";
 
+import webpush from "web-push";
+
+// VAPID keys should be in environment variables
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "BAIujMoJtCiCTd85IOF6BcMMTrd1WBcQECbHqfWnMa8BS4ZbqGdweWBWEAh5vhiMK0gQIHJ5Mi_6ZBXxRPk--Lc";
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "KWWhUapsEewh5AKcd3enxV-mmLJyKA2eRLo5ur0i4Mg";
+
+webpush.setVapidDetails(
+  "mailto:admin@ivory-finance.com",
+  VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY
+);
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -252,6 +264,24 @@ export async function registerRoutes(
     res.json(user);
   });
 
+  app.post("/api/notifications/subscribe", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const subscription = req.body;
+      if (!subscription || !subscription.endpoint) {
+        return res.status(400).json({ message: "Invalid subscription" });
+      }
+      await storage.updateUserPushToken(req.user.id, JSON.stringify(subscription));
+      res.status(200).json({ message: "Subscribed successfully" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to subscribe" });
+    }
+  });
+
+  app.get("/api/notifications/vapid-public-key", (req, res) => {
+    res.json({ publicKey: VAPID_PUBLIC_KEY });
+  });
+
   app.post("/api/notifications/token", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -276,6 +306,38 @@ export async function registerRoutes(
       message,
       read: false
     });
+
+    // Send push notification if token exists
+    if (userId) {
+      const user = await storage.getUser(parseInt(userId));
+      if (user?.pushToken) {
+        try {
+          const subscription = JSON.parse(user.pushToken);
+          await webpush.sendNotification(
+            subscription,
+            JSON.stringify({ title, body: message })
+          );
+        } catch (err) {
+          console.error("Failed to send push notification:", err);
+        }
+      }
+    } else {
+      // Send to all users with tokens
+      const users = await storage.getAllUsers();
+      for (const user of users) {
+        if (user.pushToken) {
+          try {
+            const subscription = JSON.parse(user.pushToken);
+            await webpush.sendNotification(
+              subscription,
+              JSON.stringify({ title, body: message })
+            );
+          } catch (err) {
+            console.error(`Failed to send push to user ${user.id}:`, err);
+          }
+        }
+      }
+    }
 
     console.log(`Notification to ${userId || 'ALL'}: [${title}] ${message}`);
     res.sendStatus(200);
