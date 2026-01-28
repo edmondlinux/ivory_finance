@@ -13,7 +13,7 @@ export const users = pgTable("users", {
   middleName: text("middle_name"),
   country: text("country").notNull(),
   address: text("address").notNull(),
-  dateOfBirth: date("date_of_birth").notNull(),
+  dateOfBirth: text("date_of_birth").notNull(),
 });
 
 export const transactions = pgTable("transactions", {
