@@ -104,9 +104,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAccountBalance(userId: number, amount: string): Promise<void> {
-    await db.update(accounts)
-      .set({ balance: sql`${accounts.balance} + ${amount}` })
-      .where(eq(accounts.userId, userId));
+    const [account] = await this.getAccounts(userId);
+    if (account) {
+      await db.update(accounts)
+        .set({ balance: (Number(account.balance) + Number(amount)).toString() })
+        .where(eq(accounts.id, account.id));
+    }
   }
 
   async createWithdrawal(userId: number, insertWithdrawal: Omit<InsertWithdrawal, "userId">): Promise<Withdrawal> {
