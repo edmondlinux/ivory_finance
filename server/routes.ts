@@ -176,16 +176,55 @@ export async function registerRoutes(
     
     const totalBalance = accountsList.reduce((acc, curr) => acc + Number(curr.balance), 0);
     const monthlySpending = transactionsList
-      .filter(t => t.type === 'debit')
-      .reduce((acc, curr) => acc + Number(curr.amount), 0);
+      .filter(t => t.type === 'debit' && t.status === 'completed')
+      .reduce((acc, curr) => acc + Math.abs(Number(curr.amount)), 0);
     const income = transactionsList
-      .filter(t => t.type === 'credit')
+      .filter(t => t.type === 'credit' && t.status === 'completed')
       .reduce((acc, curr) => acc + Number(curr.amount), 0);
+
+    // Calculate percentage change
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    
+    const thisMonthCredit = transactionsList
+      .filter(t => t.type === 'credit' && t.status === 'completed' && new Date(t.date) >= startOfMonth)
+      .reduce((acc, curr) => acc + Number(curr.amount), 0);
+      
+    const lastMonthCredit = transactionsList
+      .filter(t => t.type === 'credit' && t.status === 'completed' && new Date(t.date) >= startOfLastMonth && new Date(t.date) < startOfMonth)
+      .reduce((acc, curr) => acc + Number(curr.amount), 0);
+
+    let percentageChange = 0;
+    if (lastMonthCredit > 0) {
+      percentageChange = ((thisMonthCredit - lastMonthCredit) / lastMonthCredit) * 100;
+    } else if (thisMonthCredit > 0) {
+      percentageChange = 100;
+    }
+
+    // Calculate chart data (last 7 days)
+    const chartData = [];
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dayName = days[d.getDay()];
+      const dayStart = new Date(d.setHours(0, 0, 0, 0));
+      const dayEnd = new Date(d.setHours(23, 59, 59, 999));
+      
+      const dayAmount = transactionsList
+        .filter(t => t.type === 'debit' && t.status === 'completed' && new Date(t.date) >= dayStart && new Date(t.date) <= dayEnd)
+        .reduce((acc, curr) => acc + Math.abs(Number(curr.amount)), 0);
+        
+      chartData.push({ name: dayName, amount: dayAmount });
+    }
 
     res.json({
       totalBalance: totalBalance.toFixed(2),
       monthlySpending: monthlySpending.toFixed(2),
       income: income.toFixed(2),
+      percentageChange: percentageChange.toFixed(1),
+      chartData
     });
   });
 

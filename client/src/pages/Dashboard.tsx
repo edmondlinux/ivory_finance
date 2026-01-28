@@ -55,8 +55,8 @@ export default function Dashboard() {
             </h1>
           )}
           <div className="flex items-center justify-center gap-1.5 text-xs text-green-600 font-medium bg-green-500/10 w-fit mx-auto px-2.5 py-1 rounded-full">
-            <ArrowDownLeft className="w-3.5 h-3.5 rotate-180" />
-            <span>+2.4% this month</span>
+            <ArrowDownLeft className={`w-3.5 h-3.5 ${Number(stats?.percentageChange || 0) >= 0 ? 'rotate-180' : ''}`} />
+            <span>{Number(stats?.percentageChange || 0) >= 0 ? '+' : ''}{stats?.percentageChange || '0.0'}% this month</span>
           </div>
         </section>
 
@@ -90,7 +90,7 @@ export default function Dashboard() {
           </div>
           <div className="h-28 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={mockChartData}>
+              <AreaChart data={stats?.chartData || mockChartData}>
                 <defs>
                   <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
