@@ -32,10 +32,10 @@ const transferSchema = z.object({
 });
 
 const withdrawalSchema = z.object({
-  amount: z.string().min(1, "Amount is required"),
-  sortCode: z.string().length(6, "Sort code must be 6 digits"),
-  accountNumber: z.string().min(8, "Account number must be at least 8 digits"),
-  accountName: z.string().min(2, "Account name is required"),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  sortCode: z.string().length(6, "Sort code must be 6 digits").regex(/^\d+$/, "Sort code must be numeric"),
+  accountNumber: z.string().length(8, "Account number must be 8 digits").regex(/^\d+$/, "Account number must be numeric"),
+  accountName: z.string().min(1, "Account name is required"),
 });
 
 const generateLongId = (prefix: string) => {
