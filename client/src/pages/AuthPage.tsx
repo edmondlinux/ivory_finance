@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useUser } from "@/hooks/use-user";
 import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,13 +11,27 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronRight, ChevronLeft, User, Mail, Phone, MapPin, Lock, Globe, Calendar, ArrowLeft } from "lucide-react";
+import { ChevronRight, ChevronLeft, User, Mail, Phone, MapPin, Lock, Globe, ArrowLeft, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const COUNTRIES = [
   "United Kingdom", "United States", "Canada", "Australia", "Germany", 
   "France", "Ireland", "Netherlands", "Norway", "Sweden", "Switzerland",
   "Japan", "Singapore", "United Arab Emirates", "South Africa"
+];
+
+// Mock address database for autocomplete
+const MOCK_ADDRESSES = [
+  "123 Financial District, London, EC2R 8AH",
+  "45 Canary Wharf, London, E14 5AB",
+  "10 Downing Street, London, SW1A 2AA",
+  "221B Baker Street, London, NW1 6XE",
+  "1600 Pennsylvania Avenue, Washington, DC",
+  "350 Fifth Avenue, New York, NY 10118",
+  "1 Microsoft Way, Redmond, WA 98052",
+  "Infinite Loop 1, Cupertino, CA 95014",
+  "Champ de Mars, 5 Avenue Anatole France, 75007 Paris",
+  "Brandenburg Gate, Pariser Platz, 10117 Berlin"
 ];
 
 export default function AuthPage() {
@@ -153,6 +167,7 @@ function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
 
 function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<any> }) {
   const [step, setStep] = useState(1);
+  const [addressSuggestions, setAddressSuggestions] = useState<string[]>([]);
   const { toast } = useToast();
   
   const form = useForm<InsertUser>({
@@ -161,14 +176,27 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
     defaultValues: {
       username: "", password: "", confirmPassword: "", email: "", phone: "",
       firstName: "", lastName: "", middleName: "",
-      country: "United Kingdom", address: "", dateOfBirth: "",
+      country: "United Kingdom", address: "",
     },
   });
+
+  const addressValue = form.watch("address");
+
+  useEffect(() => {
+    if (addressValue.length > 2) {
+      const filtered = MOCK_ADDRESSES.filter(addr => 
+        addr.toLowerCase().includes(addressValue.toLowerCase())
+      );
+      setAddressSuggestions(filtered);
+    } else {
+      setAddressSuggestions([]);
+    }
+  }, [addressValue]);
 
   const nextStep = async () => {
     let fields: any[] = [];
     if (step === 1) fields = ["firstName", "lastName", "middleName"];
-    if (step === 2) fields = ["phone", "email", "dateOfBirth", "address", "country"];
+    if (step === 2) fields = ["phone", "email", "address", "country"];
     if (step === 3) fields = ["username"];
     
     const isValid = await form.trigger(fields as any);
@@ -253,13 +281,6 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
                     <FormMessage className="text-[11px]" />
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Date of Birth</FormLabel>
-                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" type="date" {...field} /></FormControl>
-                    <FormMessage className="text-[11px]" />
-                  </FormItem>
-                )} />
                 <FormField control={form.control} name="country" render={({ field }) => (
                   <FormItem className="space-y-1.5">
                     <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Country</FormLabel>
@@ -277,9 +298,30 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="address" render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Address</FormLabel>
-                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="123 Main St" {...field} /></FormControl>
+                  <FormItem className="space-y-1.5 relative">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Address Autocomplete</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
+                        <Input className="h-14 pl-12 bg-muted/30 border-none rounded-2xl" placeholder="Start typing address..." {...field} />
+                      </div>
+                    </FormControl>
+                    {addressSuggestions.length > 0 && (
+                      <div className="absolute z-50 w-full bg-background border rounded-2xl mt-2 shadow-xl max-h-48 overflow-auto">
+                        {addressSuggestions.map((suggestion, idx) => (
+                          <div
+                            key={idx}
+                            className="px-4 py-3 hover:bg-muted cursor-pointer text-sm transition-colors border-b last:border-0"
+                            onClick={() => {
+                              form.setValue("address", suggestion);
+                              setAddressSuggestions([]);
+                            }}
+                          >
+                            {suggestion}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <FormMessage className="text-[11px]" />
                   </FormItem>
                 )} />

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, numeric, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -13,7 +13,6 @@ export const users = pgTable("users", {
   middleName: text("middle_name"),
   country: text("country").notNull(),
   address: text("address").notNull(),
-  dateOfBirth: text("date_of_birth").notNull(),
 });
 
 export const transactions = pgTable("transactions", {
@@ -67,7 +66,6 @@ export const insertUserSchema = createInsertSchema(users, {
   phone: z.string().min(5, "Phone number is required"),
   country: z.string().min(1, "Country is required"),
   address: z.string().min(1, "Address is required"),
-  dateOfBirth: z.string().min(1, "Date of birth is required"),
 }).omit({ id: true }).extend({
   confirmPassword: z.string().min(6, "Please confirm your password"),
 }).refine((data) => data.password === data.confirmPassword, {
