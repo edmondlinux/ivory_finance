@@ -78,10 +78,15 @@ app.use((req, res, next) => {
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    const isProduction = process.env.NODE_ENV === "production";
+    const message = isProduction ? "Internal Server Error" : (err.message || "Internal Server Error");
 
     if (res.headersSent) {
       return next(err);
+    }
+
+    if (status >= 500) {
+      console.error("Server Error:", err);
     }
 
     return res.status(status).json({ message });
