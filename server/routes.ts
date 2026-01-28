@@ -63,6 +63,23 @@ export async function registerRoutes(
         });
         await storage.updateAccountBalance(req.user.id, (-amount).toString());
         await storage.updateAccountBalance(recipient.id, amount.toString());
+
+        // Notify recipient
+        if (recipient.pushSubscription) {
+          try {
+            const sub = JSON.parse(recipient.pushSubscription);
+            await webpush.sendNotification(
+              sub,
+              JSON.stringify({
+                title: "Money Received",
+                body: `You received £${amount} from ${req.user.username}`
+              })
+            );
+          } catch (e) {
+            console.error("Recipient push failed", e);
+          }
+        }
+
         res.status(201).json({ message: "Transfer successful" });
       } else {
         // Pending transfer to email/phone
@@ -113,6 +130,22 @@ export async function registerRoutes(
         icon: "plus",
         status: "completed"
       });
+      
+      // Send push notification
+      if (req.user.pushSubscription) {
+        try {
+          const subscription = JSON.parse(req.user.pushSubscription);
+          await webpush.sendNotification(
+            subscription,
+            JSON.stringify({ 
+              title: "Funds Added Successfully", 
+              body: `£${amount} has been added to your account.` 
+            })
+          );
+        } catch (err) {
+          console.error("Failed to send push notification:", err);
+        }
+      }
       
       const settings = await storage.getUserSettings(req.user.id);
       res.status(201).json({ message: "Funds added successfully", settings });
@@ -169,6 +202,23 @@ export async function registerRoutes(
         icon: "banknote",
         status: "completed"
       });
+
+      // Notify user
+      if (req.user.pushSubscription) {
+        try {
+          const sub = JSON.parse(req.user.pushSubscription);
+          await webpush.sendNotification(
+            sub,
+            JSON.stringify({
+              title: "Withdrawal Requested",
+              body: `Your request for £${input.amount} is being processed.`
+            })
+          );
+        } catch (e) {
+          console.error("Withdrawal push failed", e);
+        }
+      }
+
       res.status(201).json(withdrawal);
     } catch (err) {
       res.status(400).json({ message: "Invalid withdrawal data" });
