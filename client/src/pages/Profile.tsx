@@ -54,7 +54,10 @@ export default function Profile() {
                       // In a real app, you'd use a service worker to get a real push token
                       // For now, we generate a unique persistent identifier for this browser/user session
                       const token = "push-v1-" + Math.random().toString(36).substring(2) + Date.now().toString(36);
-                      await apiRequest("POST", "/api/notifications/token", { token });
+                      const response = await apiRequest("POST", "/api/notifications/token", { token });
+                      if (!response.ok) {
+                        throw new Error("Failed to save token");
+                      }
                       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                       toast({ title: "Notifications Enabled", description: "You will now receive alerts for account activity" });
                     } else if (permission === 'denied') {

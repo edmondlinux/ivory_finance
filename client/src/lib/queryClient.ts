@@ -5,11 +5,16 @@ async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     let message = res.statusText;
     try {
-      const data = await res.json();
+      const clonedRes = res.clone();
+      const data = await clonedRes.json();
       message = data.message || message;
     } catch (e) {
-      const text = await res.text();
-      if (text) message = text;
+      try {
+        const text = await res.text();
+        if (text) message = text;
+      } catch (textError) {
+        // Fallback to statusText
+      }
     }
     throw new Error(message);
   }
