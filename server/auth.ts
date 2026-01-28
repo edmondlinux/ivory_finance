@@ -74,6 +74,14 @@ export function setupAuth(app: Express) {
         password: hashedPassword,
       });
 
+      // Create initial account for user
+      await storage.createAccount(user.id, {
+        type: "Current Account",
+        balance: "0",
+        accountNumber: Math.floor(10000000 + Math.random() * 90000000).toString(),
+        currency: "GBP"
+      });
+
       // Claim any pending transfers for new user
       await storage.claimPendingTransfers(user);
 
