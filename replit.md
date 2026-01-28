@@ -1,8 +1,8 @@
-# FinTrack Banking Application
+# Ivory Finance Banking Application
 
 ## Overview
 
-FinTrack is a modern personal finance and banking application built as a full-stack TypeScript project. It provides users with account management, transaction tracking, fund transfers, card management, and withdrawal capabilities. The application follows a mobile-first design approach with a Revolut-inspired clean UI aesthetic.
+Ivory Finance is a modern personal finance and banking application built as a full-stack TypeScript project. It provides users with account management, transaction tracking, fund transfers, card management, and withdrawal capabilities. The application follows a mobile-first design approach with a Revolut-inspired clean UI aesthetic.
 
 ## User Preferences
 
