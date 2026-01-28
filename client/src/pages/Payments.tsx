@@ -1,7 +1,7 @@
 import { useCreateTransaction } from "@/hooks/use-banking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { ArrowRight, Loader2, CheckCircle2, Building2, Send, Wallet, Share2, Clock, AlertCircle, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -61,6 +61,15 @@ export default function Payments() {
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [withdrawalError, setWithdrawalError] = useState<WithdrawalError | null>(null);
   const [errorDrawerOpen, setErrorDrawerOpen] = useState(false);
+  const amountInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Small delay to ensure the component is mounted and transitions are done
+    const timer = setTimeout(() => {
+      amountInputRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const transferForm = useForm<z.infer<typeof transferSchema>>({
     resolver: zodResolver(transferSchema),
@@ -224,6 +233,11 @@ export default function Payments() {
                 <span className="text-3xl font-bold text-muted-foreground/40 mr-1.5">£</span>
                 <Input
                   {...transferForm.register("amount")}
+                  ref={(e) => {
+                    transferForm.register("amount").ref(e);
+                    // @ts-ignore
+                    amountInputRef.current = e;
+                  }}
                   type="number"
                   placeholder="0.00"
                   className="h-16 text-5xl font-bold text-center border-none bg-transparent focus-visible:ring-0 placeholder:text-muted-foreground/10 w-48 px-0 tracking-tighter"
