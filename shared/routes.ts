@@ -24,6 +24,11 @@ export const api = {
           totalBalance: z.string(),
           monthlySpending: z.string(),
           income: z.string(),
+          percentageChange: z.string(),
+          chartData: z.array(z.object({
+            name: z.string(),
+            amount: z.number()
+          })),
         }),
       },
     },

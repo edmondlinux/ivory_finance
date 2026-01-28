@@ -7,16 +7,6 @@ import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip } from "rec
 import { Link } from "wouter";
 import { useUser } from "@/hooks/use-user";
 
-const mockChartData = [
-  { name: 'Mon', amount: 400 },
-  { name: 'Tue', amount: 300 },
-  { name: 'Wed', amount: 600 },
-  { name: 'Thu', amount: 200 },
-  { name: 'Fri', amount: 900 },
-  { name: 'Sat', amount: 450 },
-  { name: 'Sun', amount: 700 },
-];
-
 export default function Dashboard() {
   const { data: stats, isLoading } = useDashboardStats();
   const { user } = useUser();
@@ -90,7 +80,7 @@ export default function Dashboard() {
           </div>
           <div className="h-28 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={stats?.chartData || mockChartData}>
+              <AreaChart data={stats?.chartData || []}>
                 <defs>
                   <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
