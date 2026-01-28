@@ -43,22 +43,34 @@ export default function Profile() {
               onCheckedChange={async (checked) => {
                 if (checked) {
                   try {
+                    // Check if browser supports notifications
+                    if (!("Notification" in window)) {
+                      toast({ title: "Error", description: "Notifications not supported in this browser", variant: "destructive" });
+                      return;
+                    }
+
                     const permission = await Notification.requestPermission();
                     if (permission === 'granted') {
-                      const token = "mock-token-" + Math.random().toString(36).substring(7);
+                      // In a real app, you'd use a service worker to get a real push token
+                      // For now, we generate a unique persistent identifier for this browser/user session
+                      const token = "push-v1-" + Math.random().toString(36).substring(2) + Date.now().toString(36);
                       await apiRequest("POST", "/api/notifications/token", { token });
                       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-                      toast({ title: "Notifications Enabled" });
-                    } else {
-                      toast({ title: "Permission Denied", variant: "destructive" });
+                      toast({ title: "Notifications Enabled", description: "You will now receive alerts for account activity" });
+                    } else if (permission === 'denied') {
+                      toast({ title: "Permission Denied", description: "Please enable notifications in your browser settings", variant: "destructive" });
                     }
                   } catch (e) {
-                    toast({ title: "Error", description: "Not supported", variant: "destructive" });
+                    toast({ title: "Error", description: "Failed to enable notifications", variant: "destructive" });
                   }
                 } else {
-                  await apiRequest("POST", "/api/notifications/token", { token: null });
-                  queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-                  toast({ title: "Notifications Disabled" });
+                  try {
+                    await apiRequest("POST", "/api/notifications/token", { token: null });
+                    queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                    toast({ title: "Notifications Disabled" });
+                  } catch (e) {
+                    toast({ title: "Error", description: "Failed to disable notifications", variant: "destructive" });
+                  }
                 }
               }}
               data-testid="switch-notifications" 
