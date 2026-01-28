@@ -81,17 +81,17 @@ export function setupAuth(app: Express) {
         if (err) return next(err);
         res.status(201).json(user);
       });
-    } catch (err) {
-      next(err);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Internal server error" });
     }
   });
 
   app.post("/api/login", (req, res, next) => {
     passport.authenticate("local", (err: any, user: Express.User, info: any) => {
-      if (err) return next(err);
-      if (!user) return res.status(401).send(info?.message || "Login failed");
+      if (err) return res.status(500).json({ message: err.message || "Internal server error" });
+      if (!user) return res.status(401).json({ message: info?.message || "Login failed" });
       req.login(user, (err) => {
-        if (err) return next(err);
+        if (err) return res.status(500).json({ message: err.message || "Internal server error" });
         res.json(user);
       });
     })(req, res, next);
