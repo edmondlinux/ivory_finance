@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, numeric, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -13,7 +13,7 @@ export const users = pgTable("users", {
   middleName: text("middle_name"),
   country: text("country").notNull(),
   address: text("address").notNull(),
-  age: integer("age").notNull(),
+  dateOfBirth: date("date_of_birth").notNull(),
 });
 
 export const transactions = pgTable("transactions", {
@@ -26,7 +26,7 @@ export const transactions = pgTable("transactions", {
   icon: text("icon").notNull(),
   date: timestamp("date").defaultNow().notNull(),
   status: text("status", { enum: ["completed", "pending", "refunded"] }).default("completed").notNull(),
-  recipientCredential: text("recipient_credential"), // email or phone for pending transfers
+  recipientCredential: text("recipient_credential"),
 });
 
 export const accounts = pgTable("accounts", {
@@ -67,8 +67,13 @@ export const insertUserSchema = createInsertSchema(users, {
   phone: z.string().min(5, "Phone number is required"),
   country: z.string().min(1, "Country is required"),
   address: z.string().min(1, "Address is required"),
-  age: z.coerce.number().min(18, "You must be at least 18 years old"),
-}).omit({ id: true });
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
+}).omit({ id: true }).extend({
+  confirmPassword: z.string().min(6, "Please confirm your password"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
 
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, date: true });
 export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true });

@@ -11,7 +11,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronRight, ChevronLeft, User, Mail, Phone, MapPin, Lock, Globe, Calendar } from "lucide-react";
+import { ChevronRight, ChevronLeft, User, Mail, Phone, MapPin, Lock, Globe, Calendar, ArrowLeft } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const COUNTRIES = [
   "United Kingdom", "United States", "Canada", "Australia", "Germany", 
@@ -30,33 +31,62 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl text-primary mb-2">
+    <div className="min-h-screen flex flex-col bg-background font-sans selection:bg-primary/10">
+      <div className="flex-1 flex flex-col max-w-md w-full mx-auto px-6 pt-12 pb-8">
+        <header className="mb-12 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary mb-6 shadow-lg shadow-primary/20"
+          >
+            <Lock className="w-8 h-8 text-primary-foreground" />
+          </motion.div>
+          <motion.h1 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-3xl font-bold tracking-tight mb-2"
+          >
             Ivory Finance
-          </h1>
-          <p className="text-muted-foreground">Premium Wealth Management Solutions</p>
-        </div>
+          </motion.h1>
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-muted-foreground text-sm"
+          >
+            Premium Digital Banking
+          </motion.p>
+        </header>
 
-        <Card className="border-none shadow-xl bg-card/80 backdrop-blur-sm">
-          <CardContent className="pt-6">
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-              <TabsList className="grid w-full grid-cols-2 mb-8">
-                <TabsTrigger value="login" data-testid="tab-login">Sign In</TabsTrigger>
-                <TabsTrigger value="register" data-testid="tab-register">Join Now</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="login">
-                <LoginForm onSubmit={login} />
-              </TabsContent>
-              
-              <TabsContent value="register">
-                <RegisterForm onSubmit={register} />
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+        <div className="flex-1 flex flex-col justify-center">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 p-1 rounded-xl mb-8">
+              <TabsTrigger value="login" className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Login
+              </TabsTrigger>
+              <TabsTrigger value="register" className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Sign Up
+              </TabsTrigger>
+            </TabsList>
+            
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.2 }}
+              >
+                <TabsContent value="login" className="mt-0 outline-none">
+                  <LoginForm onSubmit={login} />
+                </TabsContent>
+                
+                <TabsContent value="register" className="mt-0 outline-none">
+                  <RegisterForm onSubmit={register} />
+                </TabsContent>
+              </motion.div>
+            </AnimatePresence>
+          </Tabs>
+        </div>
       </div>
     </div>
   );
@@ -78,40 +108,42 @@ function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="username"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input className="pl-9" placeholder="Enter username" {...field} data-testid="input-login-username" />
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Password</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input className="pl-9" type="password" placeholder="••••••••" {...field} data-testid="input-login-password" />
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button type="submit" className="w-full h-11 text-lg font-medium" disabled={form.formState.isSubmitting} data-testid="button-login-submit">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="username"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Username</FormLabel>
+                <FormControl>
+                  <div className="group relative">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
+                    <Input className="h-14 pl-12 bg-muted/30 border-none rounded-2xl focus-visible:ring-2 focus-visible:ring-primary/20" placeholder="Enter username" {...field} />
+                  </div>
+                </FormControl>
+                <FormMessage className="text-[11px]" />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Password</FormLabel>
+                <FormControl>
+                  <div className="group relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
+                    <Input className="h-14 pl-12 bg-muted/30 border-none rounded-2xl focus-visible:ring-2 focus-visible:ring-primary/20" type="password" placeholder="••••••••" {...field} />
+                  </div>
+                </FormControl>
+                <FormMessage className="text-[11px]" />
+              </FormItem>
+            )}
+          />
+        </div>
+        <Button type="submit" className="w-full h-14 rounded-2xl text-base font-bold shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform" disabled={form.formState.isSubmitting}>
           Sign In
         </Button>
       </form>
@@ -127,17 +159,17 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
     resolver: zodResolver(insertUserSchema),
     mode: "onChange",
     defaultValues: {
-      username: "", password: "", email: "", phone: "",
+      username: "", password: "", confirmPassword: "", email: "", phone: "",
       firstName: "", lastName: "", middleName: "",
-      country: "United Kingdom", address: "", age: 18 as any,
+      country: "United Kingdom", address: "", dateOfBirth: "",
     },
   });
 
   const nextStep = async () => {
     let fields: any[] = [];
     if (step === 1) fields = ["firstName", "lastName", "middleName"];
-    if (step === 2) fields = ["phone", "email", "age", "address", "country"];
-    if (step === 3) fields = ["username"]; // Validation for step 3
+    if (step === 2) fields = ["phone", "email", "dateOfBirth", "address", "country"];
+    if (step === 3) fields = ["username"];
     
     const isValid = await form.trigger(fields as any);
     if (isValid) setStep(s => s + 1);
@@ -146,16 +178,13 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
   const prevStep = () => setStep(s => s - 1);
 
   const handleSubmit = async (data: InsertUser) => {
-    const isValid = await form.trigger();
-    if (!isValid) return;
-
     try {
       const result = await onSubmit(data);
       if (result.ok) {
-        toast({ title: "Welcome to Ivory Finance", description: "Your account has been created." });
+        toast({ title: "Welcome!", description: "Account created successfully" });
       } else {
         const errorText = await result.text();
-        toast({ variant: "destructive", title: "Registration Failed", description: errorText });
+        toast({ variant: "destructive", title: "Error", description: errorText });
       }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
@@ -164,213 +193,143 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
 
   return (
     <Form {...form}>
-      <div className="mb-6 flex justify-between px-2">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <div className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${step >= i ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-              {i}
-            </div>
-            <span className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground text-center max-w-[60px]">
-              {i === 1 ? 'Names' : i === 2 ? 'Personal' : i === 3 ? 'Account' : 'Security'}
-            </span>
-          </div>
-        ))}
+      <div className="mb-10 relative h-1 bg-muted/50 rounded-full overflow-hidden">
+        <motion.div 
+          className="absolute inset-y-0 left-0 bg-primary"
+          initial={{ width: "25%" }}
+          animate={{ width: `${step * 25}%` }}
+        />
       </div>
 
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        {step === 1 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>First Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="John" {...field} data-testid="input-reg-fname" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="middleName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Middle Name (Optional)</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Quincy" {...field} value={field.value || ""} data-testid="input-reg-mname" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="lastName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Last Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Doe" {...field} data-testid="input-reg-lname" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone Number</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input className="pl-9" placeholder="+44 7700 900000" {...field} data-testid="input-reg-phone" />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email Address</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input className="pl-9" type="email" placeholder="john@example.com" {...field} data-testid="input-reg-email" />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="age"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Age</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input type="number" className="pl-9" {...field} data-testid="input-reg-age" />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-4"
+          >
+            {step === 1 && (
+              <>
+                <FormField control={form.control} name="firstName" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">First Name</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="John" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
                   </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Country</FormLabel>
+                )} />
+                <FormField control={form.control} name="middleName" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Middle Name (Optional)</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="Quincy" {...field} value={field.value || ""} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="lastName" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Last Name</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="Doe" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <FormField control={form.control} name="phone" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Phone</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="+44 7700 900000" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="email" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Email</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" type="email" placeholder="john@example.com" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Date of Birth</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" type="date" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="country" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Country</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="h-10">
-                          <div className="flex items-center gap-2">
-                            <Globe className="h-4 w-4 text-muted-foreground" />
-                            <SelectValue placeholder="Country" />
-                          </div>
+                        <SelectTrigger className="h-14 bg-muted/30 border-none rounded-2xl px-4">
+                          <SelectValue placeholder="Select Country" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="rounded-2xl">
                         {COUNTRIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <FormMessage className="text-[11px]" />
                   </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Residential Address</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input className="pl-9" placeholder="123 Main St" {...field} data-testid="input-reg-address" />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        )}
+                )} />
+                <FormField control={form.control} name="address" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Address</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="123 Main St" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+              </>
+            )}
 
-        {step === 3 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Choose Username</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input className="pl-9" placeholder="johndoe" {...field} data-testid="input-reg-username" />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
+            {step === 3 && (
+              <FormField control={form.control} name="username" render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Username</FormLabel>
+                  <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" placeholder="johndoe" {...field} /></FormControl>
+                  <FormMessage className="text-[11px]" />
                 </FormItem>
-              )}
-            />
-          </div>
-        )}
+              )} />
+            )}
 
-        {step === 4 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Security Password</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input className="pl-9" type="password" placeholder="••••••••" {...field} data-testid="input-reg-password" />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        )}
+            {step === 4 && (
+              <>
+                <FormField control={form.control} name="password" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Password</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" type="password" placeholder="••••••••" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Confirm Password</FormLabel>
+                    <FormControl><Input className="h-14 bg-muted/30 border-none rounded-2xl" type="password" placeholder="••••••••" {...field} /></FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )} />
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
         <div className="flex gap-4 pt-4">
           {step > 1 && (
-            <Button type="button" variant="outline" onClick={prevStep} className="flex-1" data-testid="button-reg-prev">
-              <ChevronLeft className="mr-2 h-4 w-4" /> Back
+            <Button type="button" variant="outline" onClick={prevStep} className="h-14 rounded-2xl border-none bg-muted/50 hover:bg-muted active:scale-[0.98] transition-all">
+              <ArrowLeft className="h-5 w-5" />
             </Button>
           )}
           {step < 4 ? (
-            <Button type="button" onClick={nextStep} className="flex-1" data-testid="button-reg-next">
-              Next Step <ChevronRight className="ml-2 h-4 w-4" />
+            <Button type="button" onClick={nextStep} className="flex-1 h-14 rounded-2xl text-base font-bold shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform">
+              Continue
             </Button>
           ) : (
-            <Button type="submit" className="flex-1" disabled={form.formState.isSubmitting} data-testid="button-reg-submit">
-              Complete Setup
+            <Button type="submit" className="flex-1 h-14 rounded-2xl text-base font-bold shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform" disabled={form.formState.isSubmitting}>
+              Get Started
             </Button>
           )}
         </div>
