@@ -268,7 +268,7 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const subscription = req.body;
-      if (subscription === null) {
+      if (!subscription || Object.keys(subscription).length === 0) {
         await storage.updateUserInfo(req.user.id, { pushSubscription: null });
         return res.status(200).json({ message: "Unsubscribed successfully" });
       }

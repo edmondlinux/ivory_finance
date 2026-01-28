@@ -91,7 +91,7 @@ export default function Profile() {
                   }
                 } else {
                   try {
-                    await apiRequest("POST", "/api/notifications/subscribe", null);
+                    await apiRequest("POST", "/api/notifications/subscribe", {});
                     await apiRequest("POST", "/api/notifications/token", { token: null });
                     queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                     toast({ title: "Notifications Disabled" });
