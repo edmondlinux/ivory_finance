@@ -9,6 +9,7 @@ import Cards from "@/pages/Cards";
 import Payments from "@/pages/Payments";
 import History from "@/pages/History";
 import Profile from "@/pages/Profile";
+import AdminDashboard from "@/pages/AdminDashboard";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
 import AddFunds from "@/pages/AddFunds";
@@ -69,6 +70,7 @@ function Router() {
             <Route path="/payments" component={Payments} />
             <Route path="/history" component={History} />
             <Route path="/profile" component={Profile} />
+            <Route path="/admin" component={AdminDashboard} />
             <Route path="/privacy-security" component={PrivacySecurity} />
             <Route path="/account-settings" component={AccountSettings} />
             <Route path="/add-funds" component={AddFunds} />

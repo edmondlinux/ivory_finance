@@ -3,9 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Link } from "wouter";
 import { useUser } from "@/hooks/use-user";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Profile() {
   const { logout, user } = useUser();
+  const { toast } = useToast();
 
   return (
     <div className="bg-background px-4 py-5">
@@ -26,11 +29,40 @@ export default function Profile() {
 
       <div className="space-y-5">
         <Section title="General">
+          {user?.isAdmin && (
+            <Link href="/admin">
+              <ProfileItem icon={Shield} label="Admin Dashboard" />
+            </Link>
+          )}
           <Link href="/account-settings">
             <ProfileItem icon={Settings} label="Account Settings" />
           </Link>
           <ProfileItem icon={Bell} label="Notifications">
-            <Switch defaultChecked />
+            <Switch 
+              checked={!!user?.pushToken} 
+              onCheckedChange={async (checked) => {
+                if (checked) {
+                  try {
+                    const permission = await Notification.requestPermission();
+                    if (permission === 'granted') {
+                      const token = "mock-token-" + Math.random().toString(36).substring(7);
+                      await apiRequest("POST", "/api/notifications/token", { token });
+                      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                      toast({ title: "Notifications Enabled" });
+                    } else {
+                      toast({ title: "Permission Denied", variant: "destructive" });
+                    }
+                  } catch (e) {
+                    toast({ title: "Error", description: "Not supported", variant: "destructive" });
+                  }
+                } else {
+                  await apiRequest("POST", "/api/notifications/token", { token: null });
+                  queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                  toast({ title: "Notifications Disabled" });
+                }
+              }}
+              data-testid="switch-notifications" 
+            />
           </ProfileItem>
           <Link href="/privacy-security">
             <ProfileItem icon={Shield} label="Privacy & Security" />
