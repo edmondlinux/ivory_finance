@@ -189,25 +189,6 @@ export async function registerRoutes(
     });
   });
 
-  await seedDatabase();
+  // No automatic seed admin user
   return httpServer;
-}
-
-async function seedDatabase() {
-  const defaultUser = await storage.getUserByUsername("admin");
-  if (!defaultUser) {
-    const hashedPassword = await bcrypt.hash("admin123", 10);
-    const user = await storage.createUser({
-      username: "admin",
-      password: hashedPassword,
-      email: "admin@example.com"
-    });
-
-    await storage.createAccount(user.id, {
-      type: "Main Checking",
-      balance: "12450.00",
-      currency: "GBP",
-      accountNumber: "**** 4582"
-    });
-  }
 }

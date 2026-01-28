@@ -4,15 +4,16 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: text("username").unique().notNull(), // can be email or phone
+  username: text("username").unique().notNull(),
   password: text("password").notNull(),
-  email: text("email").unique(),
-  phone: text("phone").unique(),
-  firstName: text("first_name"),
-  lastName: text("last_name"),
+  email: text("email").unique().notNull(),
+  phone: text("phone").unique().notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
   middleName: text("middle_name"),
-  country: text("country"),
-  address: text("address"),
+  country: text("country").notNull(),
+  address: text("address").notNull(),
+  age: integer("age").notNull(),
 });
 
 export const transactions = pgTable("transactions", {
@@ -57,7 +58,18 @@ export const userSettings = pgTable("user_settings", {
   withdrawalEnabled: boolean("withdrawal_enabled").default(false).notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertUserSchema = createInsertSchema(users, {
+  email: z.string().email("Invalid email address"),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phone: z.string().min(5, "Phone number is required"),
+  country: z.string().min(1, "Country is required"),
+  address: z.string().min(1, "Address is required"),
+  age: z.coerce.number().min(18, "You must be at least 18 years old"),
+}).omit({ id: true });
+
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, date: true });
 export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true });
 export const insertWithdrawalSchema = createInsertSchema(withdrawals).omit({ id: true, date: true });
