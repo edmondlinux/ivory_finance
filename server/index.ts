@@ -8,10 +8,11 @@ const app = express();
 
 // Global rate limiter
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
-  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 1000, // Increased limit for development/fast usage
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path.startsWith("/assets") || req.path.startsWith("/src") || !req.path.startsWith("/api"),
   message: { message: "Too many requests, please try again later." },
 });
 
