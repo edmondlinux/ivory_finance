@@ -2,8 +2,11 @@ import { User, Settings, Shield, HelpCircle, LogOut, ChevronRight, Bell } from "
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Link } from "wouter";
+import { useUser } from "@/hooks/use-user";
 
 export default function Profile() {
+  const { logout, user } = useUser();
+
   return (
     <div className="bg-background px-4 py-5">
       <header className="flex flex-col items-center mb-6 pt-2">
@@ -12,8 +15,8 @@ export default function Profile() {
             <User className="w-8 h-8 text-foreground" />
           </div>
         </div>
-        <h1 data-testid="text-username" className="text-xl font-bold">Alex Morgan</h1>
-        <p className="text-sm text-muted-foreground">alex.morgan@example.com</p>
+        <h1 data-testid="text-username" className="text-xl font-bold">{user?.username || "Alex Morgan"}</h1>
+        <p className="text-sm text-muted-foreground">{user?.email || "alex.morgan@example.com"}</p>
         <div className="mt-3 px-3 py-1 bg-primary/10 text-primary text-[10px] font-bold rounded-full uppercase tracking-wider">
           Premium Member
         </div>
@@ -40,6 +43,7 @@ export default function Profile() {
           data-testid="button-logout"
           variant="ghost" 
           className="w-full h-12 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 font-semibold justify-start px-4 gap-3"
+          onClick={() => logout()}
         >
           <LogOut className="w-5 h-5" />
           Log Out
