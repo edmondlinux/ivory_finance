@@ -15,7 +15,9 @@ export default function Profile() {
             <User className="w-8 h-8 text-foreground" />
           </div>
         </div>
-        <h1 data-testid="text-username" className="text-xl font-bold">{user?.username || "Alex Morgan"}</h1>
+        <h1 data-testid="text-username" className="text-xl font-bold">
+          {user ? `${user.firstName} ${user.lastName}` : "Alex Morgan"}
+        </h1>
         <p className="text-sm text-muted-foreground">{user?.email || "alex.morgan@example.com"}</p>
         <div className="mt-3 px-3 py-1 bg-primary/10 text-primary text-[10px] font-bold rounded-full uppercase tracking-wider">
           Premium Member

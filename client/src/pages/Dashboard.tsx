@@ -5,6 +5,7 @@ import { Plus, Send, ArrowDownLeft, MoreHorizontal, Bell, User } from "lucide-re
 import { Skeleton } from "@/components/ui/skeleton";
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { Link } from "wouter";
+import { useUser } from "@/hooks/use-user";
 
 const mockChartData = [
   { name: 'Mon', amount: 400 },
@@ -18,6 +19,9 @@ const mockChartData = [
 
 export default function Dashboard() {
   const { data: stats, isLoading } = useDashboardStats();
+  const { user } = useUser();
+
+  const displayName = user ? `${user.firstName} ${user.lastName}` : "Alex Morgan";
 
   return (
     <div className="bg-background">
@@ -31,7 +35,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Welcome back</p>
-            <h2 className="text-sm font-bold">Alex Morgan</h2>
+            <h2 className="text-sm font-bold">{displayName}</h2>
           </div>
         </div>
         <Button variant="ghost" size="icon" className="rounded-full">
