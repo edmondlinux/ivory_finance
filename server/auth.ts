@@ -60,12 +60,12 @@ export function setupAuth(app: Express) {
     try {
       const result = insertUserSchema.safeParse(req.body);
       if (!result.success) {
-        return res.status(400).send(result.error.errors[0].message);
+        return res.status(400).json({ message: result.error.errors[0].message });
       }
 
       const existingUser = await storage.getUserByUsername(result.data.username);
       if (existingUser) {
-        return res.status(400).send("Username already exists");
+        return res.status(400).json({ message: "Username already exists" });
       }
 
       const hashedPassword = await bcrypt.hash(result.data.password, 10);
