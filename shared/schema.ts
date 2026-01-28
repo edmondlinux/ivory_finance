@@ -74,24 +74,36 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 
 export const insertUserSchema = createInsertSchema(users, {
-  email: z.string().email("Invalid email address"),
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  phone: z.string().min(5, "Phone number is required"),
-  country: z.string().min(1, "Country is required"),
-  address: z.string().min(1, "Address is required"),
+  email: z.string().email("Invalid email address").max(100),
+  username: z.string().min(3, "Username must be at least 3 characters").max(20, "Username must be at most 20 characters").regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(100),
+  firstName: z.string().min(1, "First name is required").max(50),
+  lastName: z.string().min(1, "Last name is required").max(50),
+  phone: z.string().min(5, "Phone number is required").max(20),
+  country: z.string().min(1, "Country is required").max(50),
+  address: z.string().min(1, "Address is required").max(200),
 }).omit({ id: true }).extend({
-  confirmPassword: z.string().min(6, "Please confirm your password"),
+  confirmPassword: z.string().min(8, "Please confirm your password"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
 });
 
-export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, date: true });
-export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true });
-export const insertWithdrawalSchema = createInsertSchema(withdrawals).omit({ id: true, date: true });
+export const insertTransactionSchema = createInsertSchema(transactions, {
+  amount: z.string().regex(/^-?\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  title: z.string().min(1).max(100),
+  category: z.string().min(1).max(50),
+}).omit({ id: true, date: true });
+export const insertAccountSchema = createInsertSchema(accounts, {
+  balance: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid balance format"),
+  accountNumber: z.string().length(8),
+}).omit({ id: true });
+export const insertWithdrawalSchema = createInsertSchema(withdrawals, {
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  sortCode: z.string().length(6).regex(/^\d+$/, "Sort code must be numeric"),
+  accountNumber: z.string().length(8).regex(/^\d+$/, "Account number must be numeric"),
+  accountName: z.string().min(1).max(100),
+}).omit({ id: true, date: true });
 export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true });
 
 export type User = typeof users.$inferSelect;

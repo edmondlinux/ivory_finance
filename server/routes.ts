@@ -116,11 +116,13 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { amount } = req.body;
-      if (!amount || Number(amount) <= 0) {
+      const parsedAmount = z.coerce.number().positive().safeParse(amount);
+      if (!parsedAmount.success) {
         return res.status(400).json({ message: "Invalid amount" });
       }
       
-      await storage.updateAccountBalance(req.user.id, amount.toString());
+      const amountVal = parsedAmount.data;
+      await storage.updateAccountBalance(req.user.id, amountVal.toString());
       await storage.addDeposit(req.user.id, amount.toString());
       await storage.createTransaction(req.user.id, {
         title: "Funds Added",
