@@ -28,9 +28,11 @@ export default function Dashboard() {
             <h2 className="text-sm font-bold">{displayName}</h2>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="rounded-full">
-          <Bell className="w-5 h-5 text-foreground" />
-        </Button>
+        <Link href="/notifications">
+          <Button variant="ghost" size="icon" className="rounded-full">
+            <Bell className="w-5 h-5 text-foreground" />
+          </Button>
+        </Link>
       </header>
 
       <main className="px-4 py-5 space-y-6">

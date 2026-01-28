@@ -13,6 +13,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
 import AddFunds from "@/pages/AddFunds";
+import Notifications from "@/pages/Notifications";
 import { useUser } from "@/hooks/use-user";
 import { Loader2 } from "lucide-react";
 
@@ -80,20 +81,21 @@ function Router() {
     <div className="min-h-screen bg-muted/30 dark:bg-background flex justify-center">
       <div className="w-full max-w-md bg-background min-h-screen relative shadow-2xl flex flex-col">
         <div className="flex-1 overflow-y-auto">
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/cards" component={Cards} />
-            <Route path="/payments" component={Payments} />
-            <Route path="/history" component={History} />
-            <Route path="/profile" component={Profile} />
-            <Route path="/admin" component={AdminDashboard} />
-            <Route path="/privacy-security" component={PrivacySecurity} />
-            <Route path="/account-settings" component={AccountSettings} />
-            <Route path="/add-funds" component={AddFunds} />
-            <Route path="/request" component={RequestFunds} />
-            <Route path="/more" component={MoreActions} />
-            <Route component={NotFound} />
-          </Switch>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/cards" component={Cards} />
+              <Route path="/payments" component={Payments} />
+              <Route path="/history" component={History} />
+              <Route path="/profile" component={Profile} />
+              <Route path="/admin" component={AdminDashboard} />
+              <Route path="/privacy-security" component={PrivacySecurity} />
+              <Route path="/account-settings" component={AccountSettings} />
+              <Route path="/add-funds" component={AddFunds} />
+              <Route path="/notifications" component={Notifications} />
+              <Route path="/request" component={RequestFunds} />
+              <Route path="/more" component={MoreActions} />
+              <Route component={NotFound} />
+            </Switch>
         </div>
         <BottomNav />
       </div>
