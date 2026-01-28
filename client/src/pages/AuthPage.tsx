@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { insertUserSchema, type InsertUser } from "@shared/schema";
+import { z } from "zod";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,7 +95,13 @@ export default function AuthPage() {
 
 function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
   const { toast } = useToast();
+  const loginSchema = z.object({
+    username: z.string().min(1, "Username is required"),
+    password: z.string().min(1, "Password is required"),
+  });
+
   const form = useForm({
+    resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" }
   });
 

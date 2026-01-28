@@ -82,6 +82,18 @@ export default function Payments() {
   });
 
   const onTransfer = (data: z.infer<typeof transferSchema>) => {
+    const { user } = useUser();
+    
+    // Client-side check for self-transfer
+    if (user && (data.title === user.email || data.title === user.phone || data.title === user.username)) {
+      toast({ 
+        title: "Invalid Transfer", 
+        description: "You cannot transfer money to yourself.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     mutate(data, {
       onSuccess: (res) => {
         setReceipt({
