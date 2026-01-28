@@ -11,27 +11,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronRight, ChevronLeft, User, Mail, Phone, MapPin, Lock, Globe, ArrowLeft, Search } from "lucide-react";
+import { User, Mail, Phone, MapPin, Lock, Globe, ArrowLeft, Search, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const COUNTRIES = [
   "United Kingdom", "United States", "Canada", "Australia", "Germany", 
   "France", "Ireland", "Netherlands", "Norway", "Sweden", "Switzerland",
   "Japan", "Singapore", "United Arab Emirates", "South Africa"
-];
-
-// Mock address database for autocomplete
-const MOCK_ADDRESSES = [
-  "123 Financial District, London, EC2R 8AH",
-  "45 Canary Wharf, London, E14 5AB",
-  "10 Downing Street, London, SW1A 2AA",
-  "221B Baker Street, London, NW1 6XE",
-  "1600 Pennsylvania Avenue, Washington, DC",
-  "350 Fifth Avenue, New York, NY 10118",
-  "1 Microsoft Way, Redmond, WA 98052",
-  "Infinite Loop 1, Cupertino, CA 95014",
-  "Champ de Mars, 5 Avenue Anatole France, 75007 Paris",
-  "Brandenburg Gate, Pariser Platz, 10117 Berlin"
 ];
 
 export default function AuthPage() {
@@ -168,6 +154,7 @@ function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
 function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<any> }) {
   const [step, setStep] = useState(1);
   const [addressSuggestions, setAddressSuggestions] = useState<string[]>([]);
+  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
   const { toast } = useToast();
   
   const form = useForm<InsertUser>({
@@ -183,15 +170,31 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
   const addressValue = form.watch("address");
 
   useEffect(() => {
-    if (addressValue.length > 2) {
-      const filtered = MOCK_ADDRESSES.filter(addr => 
-        addr.toLowerCase().includes(addressValue.toLowerCase())
-      );
-      setAddressSuggestions(filtered);
-    } else {
-      setAddressSuggestions([]);
-    }
+    const timer = setTimeout(async () => {
+      if (addressValue.length > 3 && !MOCK_ADDRESSES_SET.has(addressValue)) {
+        setIsSearchingAddress(true);
+        try {
+          const response = await fetch(`https://photon.komoot.io/api?q=${encodeURIComponent(addressValue)}&limit=5`);
+          const data = await response.json();
+          const suggestions = data.features.map((f: any) => {
+            const p = f.properties;
+            return [p.name, p.street, p.city, p.postcode, p.country].filter(Boolean).join(", ");
+          });
+          setAddressSuggestions(suggestions);
+        } catch (error) {
+          console.error("Address fetch error:", error);
+        } finally {
+          setIsSearchingAddress(false);
+        }
+      } else {
+        setAddressSuggestions([]);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
   }, [addressValue]);
+
+  const MOCK_ADDRESSES_SET = new Set();
 
   const nextStep = async () => {
     let fields: any[] = [];
@@ -301,26 +304,37 @@ function RegisterForm({ onSubmit }: { onSubmit: (data: InsertUser) => Promise<an
                   <FormItem className="space-y-1.5 relative">
                     <FormLabel className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Address Autocomplete</FormLabel>
                     <FormControl>
-                      <div className="relative">
-                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50" />
-                        <Input className="h-14 pl-12 bg-muted/30 border-none rounded-2xl" placeholder="Start typing address..." {...field} />
+                      <div className="relative group">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
+                        <Input className="h-14 pl-12 bg-muted/30 border-none rounded-2xl pr-10" placeholder="Start typing address..." {...field} />
+                        {isSearchingAddress && (
+                          <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
+                        )}
                       </div>
                     </FormControl>
                     {addressSuggestions.length > 0 && (
-                      <div className="absolute z-50 w-full bg-background border rounded-2xl mt-2 shadow-xl max-h-48 overflow-auto">
+                      <motion.div 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="absolute z-50 w-full bg-background border rounded-2xl mt-2 shadow-2xl max-h-60 overflow-auto py-2"
+                      >
                         {addressSuggestions.map((suggestion, idx) => (
                           <div
                             key={idx}
-                            className="px-4 py-3 hover:bg-muted cursor-pointer text-sm transition-colors border-b last:border-0"
+                            className="px-4 py-3 hover:bg-primary/5 cursor-pointer text-sm transition-colors border-b border-muted/30 last:border-0"
                             onClick={() => {
+                              MOCK_ADDRESSES_SET.add(suggestion);
                               form.setValue("address", suggestion);
                               setAddressSuggestions([]);
                             }}
                           >
-                            {suggestion}
+                            <div className="flex items-start gap-3">
+                              <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground/50 shrink-0" />
+                              <span className="line-clamp-2">{suggestion}</span>
+                            </div>
                           </div>
                         ))}
-                      </div>
+                      </motion.div>
                     )}
                     <FormMessage className="text-[11px]" />
                   </FormItem>
