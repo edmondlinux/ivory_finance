@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   middleName: text("middle_name"),
   country: text("country").notNull(),
   address: text("address").notNull(),
+  isAdmin: boolean("is_admin").default(false).notNull(),
+  pushToken: text("push_token"),
 });
 
 export const transactions = pgTable("transactions", {

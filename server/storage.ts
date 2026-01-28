@@ -30,6 +30,12 @@ export interface IStorage {
   claimPendingTransfers(user: User): Promise<void>;
   processExpiredTransfers(): Promise<void>;
 
+  // Admin and Notification methods
+  getAllUsers(): Promise<User[]>;
+  updateUserBalance(userId: number, amount: string): Promise<void>;
+  updateUserPushToken(userId: number, token: string | null): Promise<void>;
+  updateUserInfo(userId: number, info: Partial<User>): Promise<User>;
+
   sessionStore: session.Store;
 }
 
@@ -199,6 +205,25 @@ export class DatabaseStorage implements IStorage {
         await tx.update(accounts).set({ balance: sql`${accounts.balance} + ${Math.abs(Number(t.amount)).toString()}` }).where(eq(accounts.userId, t.userId));
       });
     }
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async updateUserBalance(userId: number, amount: string): Promise<void> {
+    await db.update(accounts)
+      .set({ balance: amount })
+      .where(eq(accounts.userId, userId));
+  }
+
+  async updateUserPushToken(userId: number, token: string | null): Promise<void> {
+    await db.update(users).set({ pushToken: token }).where(eq(users.id, userId));
+  }
+
+  async updateUserInfo(userId: number, info: Partial<User>): Promise<User> {
+    const [user] = await db.update(users).set(info).where(eq(users.id, userId)).returning();
+    return user;
   }
 }
 

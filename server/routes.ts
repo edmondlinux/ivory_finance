@@ -228,6 +228,45 @@ export async function registerRoutes(
     });
   });
 
+  // Admin Routes
+  app.get("/api/admin/users", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) return res.sendStatus(403);
+    const users = await storage.getAllUsers();
+    const usersWithAccounts = await Promise.all(users.map(async (u) => {
+      const userAccounts = await storage.getAccounts(u.id);
+      return { ...u, accounts: userAccounts };
+    }));
+    res.json(usersWithAccounts);
+  });
+
+  app.post("/api/admin/users/:id/balance", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) return res.sendStatus(403);
+    const { balance } = req.body;
+    await storage.updateUserBalance(parseInt(req.params.id), balance);
+    res.sendStatus(200);
+  });
+
+  app.patch("/api/admin/users/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) return res.sendStatus(403);
+    const user = await storage.updateUserInfo(parseInt(req.params.id), req.body);
+    res.json(user);
+  });
+
+  app.post("/api/notifications/token", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { token } = req.body;
+    await storage.updateUserPushToken(req.user.id, token);
+    res.sendStatus(200);
+  });
+
+  app.post("/api/admin/notify", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) return res.sendStatus(403);
+    const { userId, title, message } = req.body;
+    // In a real app, this would trigger a push notification service
+    console.log(`Notification to ${userId || 'ALL'}: [${title}] ${message}`);
+    res.sendStatus(200);
+  });
+
   // No automatic seed admin user
   return httpServer;
 }
