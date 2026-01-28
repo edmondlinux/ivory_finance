@@ -88,7 +88,7 @@ export default function AddFunds() {
           <CardContent className="p-0">
             <div className="bg-muted/30 p-6 text-center space-y-1">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Amount Added</p>
-              <h3 className="text-4xl font-bold tracking-tighter">€{Number(addedAmount).toFixed(2)}</h3>
+              <h3 className="text-4xl font-bold tracking-tighter">£{Number(addedAmount).toFixed(2)}</h3>
             </div>
             
             <div className="p-6 space-y-4">
@@ -160,14 +160,14 @@ export default function AddFunds() {
               <div className="space-y-1">
                 <h3 className="font-semibold text-sm">Activate Withdrawals</h3>
                 <p className="text-xs text-muted-foreground">
-                  Deposit €{remaining.toFixed(0)} more to unlock withdrawals
+                  Deposit £{remaining.toFixed(0)} more to unlock withdrawals
                 </p>
               </div>
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">Progress</span>
-                <span className="font-medium">€{totalDeposited.toFixed(0)} / €{minRequired.toFixed(0)}</span>
+                <span className="font-medium">£{totalDeposited.toFixed(0)} / £{minRequired.toFixed(0)}</span>
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div 
@@ -184,7 +184,7 @@ export default function AddFunds() {
         <div className="flex flex-col items-center justify-center space-y-2 py-6">
           <p className="text-xs font-bold text-muted-foreground uppercase tracking-[0.2em]">Enter Amount</p>
           <div className="flex items-center justify-center">
-            <span className="text-3xl font-bold text-muted-foreground/40 mr-1.5">€</span>
+            <span className="text-3xl font-bold text-muted-foreground/40 mr-1.5">£</span>
             <Input
               {...form.register("amount")}
               type="number"
@@ -207,7 +207,7 @@ export default function AddFunds() {
                 className="h-11 rounded-xl font-semibold text-sm"
                 data-testid={`button-quick-${amount}`}
               >
-                €{amount}
+                £{amount}
               </Button>
             ))}
           </div>

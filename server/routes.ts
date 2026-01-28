@@ -125,7 +125,7 @@ export async function registerRoutes(
         const remaining = Number(settings.minDepositToActivate) - Number(settings.totalDeposited);
         return res.status(403).json({ 
           code: "WITHDRAWAL_NOT_ACTIVATED",
-          message: `Withdrawals are not yet activated. You need to deposit at least €${settings.minDepositToActivate} to activate withdrawals.`,
+          message: `Withdrawals are not yet activated. You need to deposit at least £${settings.minDepositToActivate} to activate withdrawals.`,
           minDepositRequired: settings.minDepositToActivate,
           totalDeposited: settings.totalDeposited,
           remainingToActivate: remaining > 0 ? remaining.toString() : "0"
@@ -135,7 +135,7 @@ export async function registerRoutes(
       if (Number(input.amount) < Number(settings.minWithdrawalAmount)) {
         return res.status(400).json({ 
           code: "BELOW_MINIMUM",
-          message: `Minimum withdrawal amount is €${settings.minWithdrawalAmount}`,
+          message: `Minimum withdrawal amount is £${settings.minWithdrawalAmount}`,
           minWithdrawalAmount: settings.minWithdrawalAmount
         });
       }

@@ -78,7 +78,7 @@ export function TransactionList({ limit }: { limit?: number }) {
               </div>
             </div>
             <div className={`font-semibold text-sm shrink-0 ml-2 ${isCredit ? 'text-green-600' : 'text-foreground'}`}>
-              {isCredit ? '+' : '-'}${Math.abs(Number(tx.amount)).toFixed(2)}
+              {isCredit ? '+' : '-'}£{Math.abs(Number(tx.amount)).toFixed(2)}
             </div>
           </div>
         );

@@ -314,12 +314,12 @@ export default function Payments() {
                 <span>
                   Withdrawals cannot be completed unless funds are manually added to your account. 
                   To activate your account for withdrawals, you need to deposit at least{" "}
-                  <strong className="text-foreground">€{withdrawalError?.minDepositRequired}</strong> into your account.
+                  <strong className="text-foreground">£{withdrawalError?.minDepositRequired}</strong> into your account.
                 </span>
               ) : (
                 <span>
                   You can only withdraw a minimum of{" "}
-                  <strong className="text-foreground">€{withdrawalError?.minWithdrawalAmount}</strong>.
+                  <strong className="text-foreground">£{withdrawalError?.minWithdrawalAmount}</strong>.
                   Please enter a higher amount to proceed.
                 </span>
               )}
@@ -332,15 +332,15 @@ export default function Payments() {
                 <CardContent className="p-4 space-y-3">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Required deposit</span>
-                    <span className="font-semibold">€{withdrawalError?.minDepositRequired}</span>
+                    <span className="font-semibold">£{withdrawalError?.minDepositRequired}</span>
                   </div>
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Your deposits</span>
-                    <span className="font-semibold">€{withdrawalError?.totalDeposited}</span>
+                    <span className="font-semibold">£{withdrawalError?.totalDeposited}</span>
                   </div>
                   <div className="border-t pt-3 flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Remaining to activate</span>
-                    <span className="font-bold text-primary">€{withdrawalError?.remainingToActivate}</span>
+                    <span className="font-bold text-primary">£{withdrawalError?.remainingToActivate}</span>
                   </div>
                 </CardContent>
               </Card>
