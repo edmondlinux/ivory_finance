@@ -55,6 +55,7 @@ interface WithdrawalError {
 }
 
 export default function Payments() {
+  const { user } = useUser();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { mutate, isPending } = useCreateTransaction();
@@ -83,8 +84,6 @@ export default function Payments() {
   });
 
   const onTransfer = (data: z.infer<typeof transferSchema>) => {
-    const { user } = useUser();
-    
     // Client-side check for self-transfer
     if (user && (data.title === user.email || data.title === user.phone || data.title === user.username)) {
       toast({ 
