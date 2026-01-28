@@ -268,10 +268,14 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const subscription = req.body;
-      if (!subscription || !subscription.endpoint) {
+      if (subscription === null) {
+        await storage.updateUserInfo(req.user.id, { pushSubscription: null });
+        return res.status(200).json({ message: "Unsubscribed successfully" });
+      }
+      if (!subscription.endpoint) {
         return res.status(400).json({ message: "Invalid subscription" });
       }
-      await storage.updateUserPushToken(req.user.id, JSON.stringify(subscription));
+      await storage.updateUserInfo(req.user.id, { pushSubscription: JSON.stringify(subscription) });
       res.status(200).json({ message: "Subscribed successfully" });
     } catch (err: any) {
       res.status(500).json({ message: err.message || "Failed to subscribe" });
@@ -307,12 +311,12 @@ export async function registerRoutes(
       read: false
     });
 
-    // Send push notification if token exists
+    // Send push notification if subscription exists
     if (userId) {
       const user = await storage.getUser(parseInt(userId));
-      if (user?.pushToken) {
+      if (user?.pushSubscription) {
         try {
-          const subscription = JSON.parse(user.pushToken);
+          const subscription = JSON.parse(user.pushSubscription);
           await webpush.sendNotification(
             subscription,
             JSON.stringify({ title, body: message })
@@ -322,12 +326,12 @@ export async function registerRoutes(
         }
       }
     } else {
-      // Send to all users with tokens
+      // Send to all users with subscriptions
       const users = await storage.getAllUsers();
       for (const user of users) {
-        if (user.pushToken) {
+        if (user.pushSubscription) {
           try {
-            const subscription = JSON.parse(user.pushToken);
+            const subscription = JSON.parse(user.pushSubscription);
             await webpush.sendNotification(
               subscription,
               JSON.stringify({ title, body: message })

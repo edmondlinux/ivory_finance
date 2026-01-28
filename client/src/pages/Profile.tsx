@@ -50,7 +50,7 @@ export default function Profile() {
           </Link>
           <ProfileItem icon={Bell} label="Notifications">
             <Switch 
-              checked={!!user?.pushToken} 
+              checked={!!user?.pushSubscription} 
               onCheckedChange={async (checked) => {
                 if (checked) {
                   try {
@@ -91,6 +91,7 @@ export default function Profile() {
                   }
                 } else {
                   try {
+                    await apiRequest("POST", "/api/notifications/subscribe", null);
                     await apiRequest("POST", "/api/notifications/token", { token: null });
                     queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                     toast({ title: "Notifications Disabled" });
