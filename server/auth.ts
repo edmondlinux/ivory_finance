@@ -5,12 +5,19 @@ import session from "express-session";
 import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { User as SelectUser, insertUserSchema } from "@shared/schema";
+import rateLimit from "express-rate-limit";
 
 declare global {
   namespace Express {
     interface User extends SelectUser {}
   }
 }
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Limit each IP to 5 login/register requests per windowMs
+  message: { message: "Too many authentication attempts, please try again later." },
+});
 
 export function setupAuth(app: Express) {
   const sessionSettings: session.SessionOptions = {
@@ -56,11 +63,11 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/register", async (req, res, next) => {
+  app.post("/api/register", authLimiter, async (req, res, next) => {
     try {
       const result = insertUserSchema.safeParse(req.body);
       if (!result.success) {
-        return res.status(400).json({ message: result.error.errors[0].message });
+        return res.status(400).json({ message: "Invalid registration data" });
       }
 
       const existingUser = await storage.getUserByUsername(result.data.username);
@@ -90,16 +97,23 @@ export function setupAuth(app: Express) {
         res.status(201).json(user);
       });
     } catch (err: any) {
-      res.status(500).json({ message: err.message || "Internal server error" });
+      console.error("Registration error:", err);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  app.post("/api/login", (req, res, next) => {
+  app.post("/api/login", authLimiter, (req, res, next) => {
     passport.authenticate("local", (err: any, user: Express.User, info: any) => {
-      if (err) return res.status(500).json({ message: err.message || "Internal server error" });
-      if (!user) return res.status(401).json({ message: info?.message || "Login failed" });
+      if (err) {
+        console.error("Login error:", err);
+        return res.status(500).json({ message: "Internal server error" });
+      }
+      if (!user) return res.status(401).json({ message: "Invalid username or password" });
       req.login(user, (err) => {
-        if (err) return res.status(500).json({ message: err.message || "Internal server error" });
+        if (err) {
+          console.error("Login session error:", err);
+          return res.status(500).json({ message: "Internal server error" });
+        }
         res.json(user);
       });
     })(req, res, next);

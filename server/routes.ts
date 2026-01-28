@@ -95,11 +95,11 @@ export async function registerRoutes(
     } catch (err: any) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join('.'),
+          message: "Invalid transaction data",
         });
       }
-      res.status(500).json({ message: err.message || "Internal server error" });
+      console.error("Transaction error:", err);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 
@@ -150,6 +150,7 @@ export async function registerRoutes(
       const settings = await storage.getUserSettings(req.user.id);
       res.status(201).json({ message: "Funds added successfully", settings });
     } catch (err) {
+      console.error("Add funds error:", err);
       res.status(400).json({ message: "Failed to add funds" });
     }
   });
@@ -221,6 +222,7 @@ export async function registerRoutes(
 
       res.status(201).json(withdrawal);
     } catch (err) {
+      console.error("Withdrawal error:", err);
       res.status(400).json({ message: "Invalid withdrawal data" });
     }
   });
