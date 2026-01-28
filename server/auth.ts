@@ -1,36 +1,16 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express, Request, Response, NextFunction } from "express";
+import { Express } from "express";
 import session from "express-session";
 import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { User as SelectUser, insertUserSchema } from "@shared/schema";
 import rateLimit from "express-rate-limit";
-import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret";
 
 declare global {
   namespace Express {
     interface User extends SelectUser {}
   }
-}
-
-export function generateToken(user: SelectUser) {
-  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: "24h" });
-}
-
-export function authenticateToken(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.split(" ")[1];
-
-  if (!token) return res.status(401).json({ message: "No token provided" });
-
-  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
-    if (err) return res.status(403).json({ message: "Invalid or expired token" });
-    req.user = user;
-    next();
-  });
 }
 
 const authLimiter = rateLimit({
@@ -114,8 +94,7 @@ export function setupAuth(app: Express) {
 
       req.login(user, (err) => {
         if (err) return next(err);
-        const token = generateToken(user);
-        res.status(201).json({ user, token });
+        res.status(201).json(user);
       });
     } catch (err: any) {
       console.error("Registration error:", err);
@@ -135,8 +114,7 @@ export function setupAuth(app: Express) {
           console.error("Login session error:", err);
           return res.status(500).json({ message: "Internal server error" });
         }
-        const token = generateToken(user);
-        res.json({ user, token });
+        res.json(user);
       });
     })(req, res, next);
   });

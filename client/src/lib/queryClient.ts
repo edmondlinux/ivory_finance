@@ -25,33 +25,9 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const headers: Record<string, string> = {};
-  if (data) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  // Add JWT token if available
-  const token = localStorage.getItem("auth_token");
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  // Add CSRF token for state-changing requests
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase())) {
-    try {
-      const csrfRes = await fetch("/api/csrf-token");
-      if (csrfRes.ok) {
-        const { csrfToken } = await csrfRes.json();
-        headers["X-CSRF-Token"] = csrfToken;
-      }
-    } catch (e) {
-      console.error("Failed to fetch CSRF token", e);
-    }
-  }
-
   const res = await fetch(url, {
     method,
-    headers,
+    headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -66,14 +42,7 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const headers: Record<string, string> = {};
-    const token = localStorage.getItem("auth_token");
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
     const res = await fetch(queryKey.join("/") as string, {
-      headers,
       credentials: "include",
     });
 

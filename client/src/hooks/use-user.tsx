@@ -40,33 +40,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: InsertUser) => {
-      const res = await apiRequest("POST", "/api/login", credentials);
-      return await res.json();
+      return await apiRequest("POST", "/api/login", credentials);
     },
-    onSuccess: (data: { user: User; token: string }) => {
-      localStorage.setItem("auth_token", data.token);
-      queryClient.setQueryData(["/api/user"], data.user);
+    onSuccess: (res) => {
+      if (res.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      }
     },
   });
 
   const registerMutation = useMutation({
     mutationFn: async (credentials: InsertUser) => {
-      const res = await apiRequest("POST", "/api/register", credentials);
-      return await res.json();
+      return await apiRequest("POST", "/api/register", credentials);
     },
-    onSuccess: (data: { user: User; token: string }) => {
-      localStorage.setItem("auth_token", data.token);
-      queryClient.setQueryData(["/api/user"], data.user);
+    onSuccess: (res) => {
+      if (res.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      }
     },
   });
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/logout");
+      return await apiRequest("POST", "/api/logout");
     },
-    onSuccess: () => {
-      localStorage.removeItem("auth_token");
-      queryClient.setQueryData(["/api/user"], null);
+    onSuccess: (res) => {
+      if (res.ok) {
+        queryClient.setQueryData(["/api/user"], null);
+      }
     },
   });
 

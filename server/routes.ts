@@ -1,40 +1,41 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, authenticateToken } from "./auth";
+import { setupAuth } from "./auth";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { insertWithdrawalSchema } from "@shared/schema";
-import csrf from "csurf";
-import cookieParser from "cookie-parser";
 
 import webpush from "web-push";
 
-// ... (VAPID keys)
+// VAPID keys should be in environment variables
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "BAIujMoJtCiCTd85IOF6BcMMTrd1WBcQECbHqfWnMa8BS4ZbqGdweWBWEAh5vhiMK0gQIHJ5Mi_6ZBXxRPk--Lc";
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "KWWhUapsEewh5AKcd3enxV-mmLJyKA2eRLo5ur0i4Mg";
+
+webpush.setVapidDetails(
+  "mailto:admin@ivory-finance.com",
+  VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY
+);
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  app.use(cookieParser());
-  const csrfProtection = csrf({ cookie: true });
-  
   setupAuth(app);
 
-  app.get("/api/csrf-token", csrfProtection, (req, res) => {
-    res.json({ csrfToken: req.csrfToken() });
-  });
-
-  app.get(api.transactions.list.path, authenticateToken, async (req, res) => {
-    const transactions = await storage.getTransactions(req.user!.id);
+  app.get(api.transactions.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const transactions = await storage.getTransactions(req.user.id);
     res.json(transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   });
 
-  app.post(api.transactions.create.path, csrfProtection, authenticateToken, async (req, res) => {
+  app.post(api.transactions.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const input = api.transactions.create.input.parse(req.body);
-      const accountsList = await storage.getAccounts(req.user!.id);
+      const accountsList = await storage.getAccounts(req.user.id);
       const primaryAccount = accountsList[0];
       
       const amount = Math.abs(Number(input.amount));
@@ -102,15 +103,17 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/user-settings", authenticateToken, async (req, res) => {
-    let settings = await storage.getUserSettings(req.user!.id);
+  app.get("/api/user-settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    let settings = await storage.getUserSettings(req.user.id);
     if (!settings) {
-      settings = await storage.createUserSettings(req.user!.id);
+      settings = await storage.createUserSettings(req.user.id);
     }
     res.json(settings);
   });
 
-  app.post("/api/add-funds", csrfProtection, authenticateToken, async (req, res) => {
+  app.post("/api/add-funds", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { amount } = req.body;
       const parsedAmount = z.coerce.number().positive().safeParse(amount);
@@ -119,9 +122,9 @@ export async function registerRoutes(
       }
       
       const amountVal = parsedAmount.data;
-      await storage.updateAccountBalance(req.user!.id, amountVal.toString());
-      await storage.addDeposit(req.user!.id, amount.toString());
-      await storage.createTransaction(req.user!.id, {
+      await storage.updateAccountBalance(req.user.id, amountVal.toString());
+      await storage.addDeposit(req.user.id, amount.toString());
+      await storage.createTransaction(req.user.id, {
         title: "Funds Added",
         amount: amount.toString(),
         type: "credit",
@@ -131,10 +134,9 @@ export async function registerRoutes(
       });
       
       // Send push notification
-      const user = await storage.getUser(req.user!.id);
-      if (user?.pushSubscription) {
+      if (req.user.pushSubscription) {
         try {
-          const subscription = JSON.parse(user.pushSubscription);
+          const subscription = JSON.parse(req.user.pushSubscription);
           await webpush.sendNotification(
             subscription,
             JSON.stringify({ 
@@ -147,7 +149,7 @@ export async function registerRoutes(
         }
       }
       
-      const settings = await storage.getUserSettings(req.user!.id);
+      const settings = await storage.getUserSettings(req.user.id);
       res.status(201).json({ message: "Funds added successfully", settings });
     } catch (err) {
       console.error("Add funds error:", err);
@@ -155,15 +157,16 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/withdrawals", csrfProtection, authenticateToken, async (req, res) => {
+  app.post("/api/withdrawals", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const input = insertWithdrawalSchema.omit({ userId: true, status: true }).parse(req.body);
-      const accountsList = await storage.getAccounts(req.user!.id);
+      const accountsList = await storage.getAccounts(req.user.id);
       const primaryAccount = accountsList[0];
 
-      let settings = await storage.getUserSettings(req.user!.id);
+      let settings = await storage.getUserSettings(req.user.id);
       if (!settings) {
-        settings = await storage.createUserSettings(req.user!.id);
+        settings = await storage.createUserSettings(req.user.id);
       }
 
       if (!settings.withdrawalEnabled) {
@@ -192,9 +195,9 @@ export async function registerRoutes(
         });
       }
 
-      const withdrawal = await storage.createWithdrawal(req.user!.id, { ...input, status: "pending" });
-      await storage.updateAccountBalance(req.user!.id, (-Number(input.amount)).toString());
-      await storage.createTransaction(req.user!.id, {
+      const withdrawal = await storage.createWithdrawal(req.user.id, { ...input, status: "pending" });
+      await storage.updateAccountBalance(req.user.id, (-Number(input.amount)).toString());
+      await storage.createTransaction(req.user.id, {
         title: `Withdrawal to ${input.accountName}`,
         amount: (-Number(input.amount)).toString(),
         type: "debit",
@@ -204,10 +207,9 @@ export async function registerRoutes(
       });
 
       // Notify user
-      const user = await storage.getUser(req.user!.id);
-      if (user?.pushSubscription) {
+      if (req.user.pushSubscription) {
         try {
-          const sub = JSON.parse(user.pushSubscription);
+          const sub = JSON.parse(req.user.pushSubscription);
           await webpush.sendNotification(
             sub,
             JSON.stringify({
@@ -227,14 +229,16 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.accounts.list.path, authenticateToken, async (req, res) => {
-    const accounts = await storage.getAccounts(req.user!.id);
+  app.get(api.accounts.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const accounts = await storage.getAccounts(req.user.id);
     res.json(accounts);
   });
 
-  app.get(api.dashboard.getStats.path, authenticateToken, async (req, res) => {
-    const accountsList = await storage.getAccounts(req.user!.id);
-    const transactionsList = await storage.getTransactions(req.user!.id);
+  app.get(api.dashboard.getStats.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const accountsList = await storage.getAccounts(req.user.id);
+    const transactionsList = await storage.getTransactions(req.user.id);
     
     const totalBalance = accountsList.reduce((acc, curr) => acc + Number(curr.balance), 0);
     const monthlySpending = transactionsList
@@ -401,12 +405,14 @@ export async function registerRoutes(
     res.sendStatus(200);
   });
 
-  app.get("/api/notifications", authenticateToken, async (req, res) => {
-    const notifications = await storage.getNotifications(req.user!.id);
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const notifications = await storage.getNotifications(req.user.id);
     res.json(notifications);
   });
 
-  app.post("/api/notifications/:id/read", csrfProtection, authenticateToken, async (req, res) => {
+  app.post("/api/notifications/:id/read", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
     await storage.markNotificationAsRead(parseInt(req.params.id));
     res.sendStatus(200);
   });
