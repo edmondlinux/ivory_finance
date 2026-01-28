@@ -60,6 +60,22 @@ function Router() {
     return <AuthPage />;
   }
 
+  if (user.isAdmin) {
+    return (
+      <div className="min-h-screen bg-muted/30 dark:bg-background flex justify-center">
+        <div className="w-full max-w-md bg-background min-h-screen relative shadow-2xl flex flex-col">
+          <div className="flex-1 overflow-y-auto">
+            <Switch>
+              <Route path="/" component={AdminDashboard} />
+              <Route path="/admin" component={AdminDashboard} />
+              <Route component={NotFound} />
+            </Switch>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-muted/30 dark:bg-background flex justify-center">
       <div className="w-full max-w-md bg-background min-h-screen relative shadow-2xl flex flex-col">

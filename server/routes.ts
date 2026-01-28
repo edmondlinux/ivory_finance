@@ -254,9 +254,16 @@ export async function registerRoutes(
 
   app.post("/api/notifications/token", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    const { token } = req.body;
-    await storage.updateUserPushToken(req.user.id, token);
-    res.sendStatus(200);
+    try {
+      const { token } = req.body;
+      if (!token) {
+        return res.status(400).json({ message: "Token is required" });
+      }
+      await storage.updateUserPushToken(req.user.id, token);
+      res.status(200).json({ message: "Token updated successfully" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to update notification token" });
+    }
   });
 
   app.post("/api/admin/notify", async (req, res) => {
