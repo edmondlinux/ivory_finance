@@ -4,7 +4,7 @@ import { Express } from "express";
 import session from "express-session";
 import bcrypt from "bcryptjs";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { User as SelectUser, insertUserSchema } from "@shared/schema";
 
 declare global {
   namespace Express {
@@ -58,14 +58,19 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
+      const result = insertUserSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).send(result.error.errors[0].message);
+      }
+
+      const existingUser = await storage.getUserByUsername(result.data.username);
       if (existingUser) {
         return res.status(400).send("Username already exists");
       }
 
-      const hashedPassword = await bcrypt.hash(req.body.password, 10);
+      const hashedPassword = await bcrypt.hash(result.data.password, 10);
       const user = await storage.createUser({
-        ...req.body,
+        ...result.data,
         password: hashedPassword,
       });
 
@@ -82,7 +87,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
+    passport.authenticate("local", (err: any, user: Express.User, info: any) => {
       if (err) return next(err);
       if (!user) return res.status(401).send(info?.message || "Login failed");
       req.login(user, (err) => {
