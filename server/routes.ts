@@ -1,41 +1,40 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
+import { setupAuth, authenticateToken } from "./auth";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { insertWithdrawalSchema } from "@shared/schema";
+import csrf from "csurf";
+import cookieParser from "cookie-parser";
 
 import webpush from "web-push";
 
-// VAPID keys should be in environment variables
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "BAIujMoJtCiCTd85IOF6BcMMTrd1WBcQECbHqfWnMa8BS4ZbqGdweWBWEAh5vhiMK0gQIHJ5Mi_6ZBXxRPk--Lc";
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "KWWhUapsEewh5AKcd3enxV-mmLJyKA2eRLo5ur0i4Mg";
-
-webpush.setVapidDetails(
-  "mailto:admin@ivory-finance.com",
-  VAPID_PUBLIC_KEY,
-  VAPID_PRIVATE_KEY
-);
+// ... (VAPID keys)
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  app.use(cookieParser());
+  const csrfProtection = csrf({ cookie: true });
+  
   setupAuth(app);
 
-  app.get(api.transactions.list.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const transactions = await storage.getTransactions(req.user.id);
+  app.get("/api/csrf-token", csrfProtection, (req, res) => {
+    res.json({ csrfToken: req.csrfToken() });
+  });
+
+  app.get(api.transactions.list.path, authenticateToken, async (req, res) => {
+    const transactions = await storage.getTransactions(req.user!.id);
     res.json(transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   });
 
-  app.post(api.transactions.create.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+  app.post(api.transactions.create.path, csrfProtection, authenticateToken, async (req, res) => {
     try {
       const input = api.transactions.create.input.parse(req.body);
-      const accountsList = await storage.getAccounts(req.user.id);
+      const accountsList = await storage.getAccounts(req.user!.id);
       const primaryAccount = accountsList[0];
       
       const amount = Math.abs(Number(input.amount));
