@@ -1,4 +1,4 @@
-import { users, transactions, accounts, withdrawals, userSettings, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal, type UserSettings, type InsertUserSettings } from "@shared/schema";
+import { users, transactions, accounts, withdrawals, userSettings, notifications, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal, type UserSettings, type InsertUserSettings, type Notification, type InsertNotification } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 import session from "express-session";
