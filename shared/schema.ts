@@ -8,6 +8,11 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").unique(),
   phone: text("phone").unique(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  middleName: text("middle_name"),
+  country: text("country"),
+  address: text("address"),
 });
 
 export const transactions = pgTable("transactions", {
