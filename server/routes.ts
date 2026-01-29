@@ -446,7 +446,7 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { recipientUsername, amount, note } = req.body;
-      const recipient = await storage.getUserByUsername(recipientUsername);
+      const recipient = await storage.getUserByCredential(recipientUsername);
       
       if (!recipient) {
         return res.status(404).json({ message: "Recipient user not found" });
