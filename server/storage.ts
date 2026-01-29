@@ -126,7 +126,7 @@ export class DatabaseStorage implements IStorage {
     const [account] = await this.getAccounts(userId);
     if (account) {
       await db.update(accounts)
-        .set({ balance: (Number(account.balance) + Number(amount)).toString() })
+        .set({ balance: (Number(account.balance) + Number(amount)).toFixed(2).toString() })
         .where(eq(accounts.id, account.id));
     }
   }
@@ -170,7 +170,7 @@ export class DatabaseStorage implements IStorage {
     
     await db.update(userSettings)
       .set({ 
-        totalDeposited: newTotal.toString(),
+        totalDeposited: newTotal.toFixed(2).toString(),
         withdrawalEnabled: newTotal >= minRequired
       })
       .where(eq(userSettings.userId, userId));
@@ -194,13 +194,13 @@ export class DatabaseStorage implements IStorage {
         await tx.insert(transactions).values({
           userId: user.id,
           title: `Received from User ${t.userId}`,
-          amount: Math.abs(Number(t.amount)).toString(),
+          amount: Math.abs(Number(t.amount)).toFixed(2).toString(),
           type: "credit",
           category: "transfer",
           icon: "arrow-down-left",
           status: "completed"
         });
-        await tx.update(accounts).set({ balance: sql`${accounts.balance} + ${Math.abs(Number(t.amount)).toString()}` }).where(eq(accounts.userId, user.id));
+        await tx.update(accounts).set({ balance: sql`${accounts.balance} + ${Math.abs(Number(t.amount)).toFixed(2).toString()}` }).where(eq(accounts.userId, user.id));
       });
     }
   }
