@@ -40,6 +40,10 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   markNotificationAsRead(notificationId: number): Promise<void>;
 
+  getMoneyRequests(userId: number): Promise<MoneyRequest[]>;
+  createMoneyRequest(request: InsertMoneyRequest): Promise<MoneyRequest>;
+  updateMoneyRequestStatus(requestId: number, status: string): Promise<MoneyRequest>;
+  
   sessionStore: session.Store;
 }
 
@@ -249,6 +253,29 @@ export class DatabaseStorage implements IStorage {
 
   async markNotificationAsRead(notificationId: number): Promise<void> {
     await db.update(notifications).set({ read: true }).where(eq(notifications.id, notificationId));
+  }
+
+  async getMoneyRequests(userId: number): Promise<MoneyRequest[]> {
+    return await db.select().from(moneyRequests).where(
+      or(
+        eq(moneyRequests.requesterId, userId),
+        eq(moneyRequests.recipientId, userId)
+      )
+    ).orderBy(sql`${moneyRequests.createdAt} DESC`);
+  }
+
+  async createMoneyRequest(insertRequest: InsertMoneyRequest): Promise<MoneyRequest> {
+    const [request] = await db.insert(moneyRequests).values(insertRequest).returning();
+    return request;
+  }
+
+  async updateMoneyRequestStatus(requestId: number, status: string): Promise<MoneyRequest> {
+    const [request] = await db
+      .update(moneyRequests)
+      .set({ status: status as any, updatedAt: new Date() })
+      .where(eq(moneyRequests.id, requestId))
+      .returning();
+    return request;
   }
 }
 

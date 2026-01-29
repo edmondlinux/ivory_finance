@@ -38,9 +38,10 @@ export const moneyRequests = pgTable("money_requests", {
   requesterId: integer("requester_id").references(() => users.id).notNull(),
   recipientId: integer("recipient_id").references(() => users.id).notNull(),
   amount: numeric("amount").notNull(),
-  status: text("status", { enum: ["pending", "accepted", "declined", "cancelled"] }).default("pending").notNull(),
+  status: text("status", { enum: ["pending", "accepted", "rejected", "expired", "cancelled"] }).default("pending").notNull(),
   note: text("note"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const accounts = pgTable("accounts", {
@@ -112,7 +113,7 @@ export const insertTransactionSchema = createInsertSchema(transactions, {
 export const insertMoneyRequestSchema = createInsertSchema(moneyRequests, {
   amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
   note: z.string().max(200).optional(),
-}).omit({ id: true, createdAt: true });
+}).omit({ id: true, createdAt: true, updatedAt: true });
 
 export const insertAccountSchema = createInsertSchema(accounts, {
   balance: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid balance format"),

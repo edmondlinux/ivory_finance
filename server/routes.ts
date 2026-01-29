@@ -467,6 +467,71 @@ export async function registerRoutes(
     res.sendStatus(200);
   });
 
+  app.get("/api/money-requests", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const requests = await storage.getMoneyRequests(req.user.id);
+    res.json(requests);
+  });
+
+  app.post("/api/money-requests", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { recipientUsername, amount, note } = req.body;
+      const recipient = await storage.getUserByUsername(recipientUsername);
+      
+      if (!recipient) {
+        return res.status(404).json({ message: "Recipient user not found" });
+      }
+
+      if (recipient.id === req.user.id) {
+        return res.status(400).json({ message: "You cannot request money from yourself" });
+      }
+
+      const request = await storage.createMoneyRequest({
+        requesterId: req.user.id,
+        recipientId: recipient.id,
+        amount,
+        note: note || null,
+        status: "pending"
+      });
+
+      res.status(201).json(request);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid request data" });
+    }
+  });
+
+  app.patch("/api/money-requests/:id/status", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { status } = req.body;
+      const requestId = parseInt(req.params.id);
+      
+      const requests = await storage.getMoneyRequests(req.user.id);
+      const request = requests.find(r => r.id === requestId);
+      
+      if (!request) {
+        return res.status(404).json({ message: "Request not found" });
+      }
+
+      // Security: Only recipient can accept/reject, requester can only cancel
+      if (status === "accepted" || status === "rejected") {
+        if (request.recipientId !== req.user.id) {
+          return res.status(403).json({ message: "Unauthorized to update this request status" });
+        }
+      } else if (status === "cancelled") {
+        if (request.requesterId !== req.user.id) {
+          return res.status(403).json({ message: "Unauthorized to cancel this request" });
+        }
+      }
+
+      const updatedRequest = await storage.updateMoneyRequestStatus(requestId, status);
+      res.json(updatedRequest);
+    } catch (err) {
+      res.status(400).json({ message: "Failed to update request status" });
+    }
+  });
+
   // No automatic seed admin user
   return httpServer;
 }
