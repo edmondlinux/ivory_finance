@@ -109,7 +109,15 @@ function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
     try {
       const result = await onSubmit(data);
       if (!result.ok) {
-        const errorText = await result.text();
+        let errorText = await result.text();
+        try {
+          const errorJson = JSON.parse(errorText);
+          if (errorJson.message) {
+            errorText = errorJson.message;
+          }
+        } catch (e) {
+          // Fallback to raw text if not JSON
+        }
         toast({ variant: "destructive", title: "Login Failed", description: errorText });
       }
     } catch (error: any) {
