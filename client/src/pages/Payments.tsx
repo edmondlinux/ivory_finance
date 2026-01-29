@@ -94,7 +94,8 @@ export default function Payments() {
       return;
     }
 
-    mutate(data, {
+    const idempotencyKey = crypto.randomUUID();
+    mutate({ ...data, userId: user?.id || 0, idempotencyKey }, {
       onSuccess: (res) => {
         setReceipt({
           type: "transfer",
@@ -114,11 +115,9 @@ export default function Payments() {
   const onWithdraw = async (data: z.infer<typeof withdrawalSchema>) => {
     setIsWithdrawing(true);
     try {
-      const res = await fetch("/api/withdrawals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        credentials: "include",
+      const idempotencyKey = crypto.randomUUID();
+      const res = await apiRequest("POST", "/api/withdrawals", data, {
+        "X-Idempotency-Key": idempotencyKey
       });
       
       const responseData = await res.json();

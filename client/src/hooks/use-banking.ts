@@ -27,13 +27,17 @@ export function useTransactions() {
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: InsertTransaction) => {
+    mutationFn: async (data: InsertTransaction & { idempotencyKey?: string }) => {
       // Validate with schema first
-      const validated = api.transactions.create.input.parse(data);
+      const { idempotencyKey, ...rest } = data;
+      const validated = api.transactions.create.input.parse(rest);
       
       const res = await fetch(api.transactions.create.path, {
         method: api.transactions.create.method,
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...(idempotencyKey ? { "X-Idempotency-Key": idempotencyKey } : {})
+        },
         body: JSON.stringify(validated),
       });
 

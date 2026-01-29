@@ -76,13 +76,6 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false,
-      onError: (error: Error) => {
-        toast({
-          title: "Error",
-          description: error.message,
-          variant: "destructive",
-        });
-      },
     },
   },
 });
