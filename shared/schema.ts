@@ -49,9 +49,22 @@ export const accounts = pgTable("accounts", {
   userId: integer("user_id").references(() => users.id).notNull(),
   type: text("type").notNull(),
   balance: numeric("balance").notNull(),
+  lockedBalance: numeric("locked_balance").default("0").notNull(),
   currency: text("currency").default("GBP").notNull(),
   accountNumber: text("account_number").notNull(),
 });
+
+export const idempotencyKeys = pgTable("idempotency_keys", {
+  key: text("key").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  responseCode: integer("response_code").notNull(),
+  responseBody: text("response_body").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertIdempotencyKeySchema = createInsertSchema(idempotencyKeys);
+export type IdempotencyKey = typeof idempotencyKeys.$inferSelect;
+export type InsertIdempotencyKey = z.infer<typeof insertIdempotencyKeySchema>;
 
 export const withdrawals = pgTable("withdrawals", {
   id: serial("id").primaryKey(),

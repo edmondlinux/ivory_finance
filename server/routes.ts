@@ -33,177 +33,136 @@ export async function registerRoutes(
 
   app.post(api.transactions.create.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const idempotencyKey = req.headers["x-idempotency-key"] as string;
+    if (!idempotencyKey) {
+      return res.status(400).json({ message: "Idempotency key required" });
+    }
+
     try {
-      const input = api.transactions.create.input.parse(req.body);
-      const accountsList = await storage.getAccounts(req.user.id);
-      const primaryAccount = accountsList[0];
-      
-      const amount = Math.abs(Number(input.amount));
-      if (Number(primaryAccount.balance) < amount) {
-        return res.status(400).json({ message: "Insufficient balance" });
-      }
-
-      // Check if recipient exists
-      const recipient = await storage.getUserByCredential(input.title);
-      
-      if (recipient) {
-        // Direct transfer
-        await storage.createTransaction(req.user.id, {
-          ...input,
-          amount: (-amount).toString(),
-          status: "completed"
-        });
-        await storage.createTransaction(recipient.id, {
-          title: `From ${req.user.username}`,
-          amount: amount.toString(),
-          type: "credit",
-          category: input.category,
-          icon: "arrow-down-left",
-          status: "completed"
-        });
-        await storage.updateAccountBalance(req.user.id, (-amount).toString());
-        await storage.updateAccountBalance(recipient.id, amount.toString());
-
-        // Notify recipient
-        if (recipient.pushSubscription) {
-          try {
-            const sub = JSON.parse(recipient.pushSubscription);
-            await webpush.sendNotification(
-              sub,
-              JSON.stringify({
-                title: "Money Received",
-                body: `You received £${amount} from ${req.user.username}`
-              })
-            );
-          } catch (e) {
-            console.error("Recipient push failed", e);
-          }
+      const result = await storage.executeIdempotentTransaction(req.user.id, idempotencyKey, async (tx) => {
+        const input = api.transactions.create.input.parse(req.body);
+        const amount = Math.abs(Number(input.amount));
+        
+        const [account] = await tx.select().from(accounts).where(eq(accounts.userId, req.user.id)).for("update");
+        if (!account || Number(account.balance) < amount) {
+          return { code: 400, body: { message: "Insufficient balance" } };
         }
 
-        res.status(201).json({ message: "Transfer successful" });
-      } else {
-        // Pending transfer to email/phone
-        const transaction = await storage.createTransaction(req.user.id, {
-          ...input,
-          amount: (-amount).toString(),
-          status: "pending",
-          recipientCredential: input.title
-        });
-        await storage.updateAccountBalance(req.user.id, (-amount).toString());
-        res.status(201).json(transaction);
-      }
+        const recipient = await storage.getUserByCredential(input.title);
+        
+        if (recipient) {
+          // Locked funds mechanism
+          await tx.update(accounts)
+            .set({ 
+              balance: (Number(account.balance) - amount).toString(),
+              lockedBalance: (Number(account.lockedBalance) + amount).toString()
+            })
+            .where(eq(accounts.id, account.id));
+
+          // Actual transfer
+          await tx.update(accounts)
+            .set({ lockedBalance: sql`${accounts.lockedBalance} - ${amount.toString()}` })
+            .where(eq(accounts.id, account.id));
+
+          await tx.update(accounts)
+            .set({ balance: sql`${accounts.balance} + ${amount.toString()}` })
+            .where(eq(accounts.userId, recipient.id));
+
+          await tx.insert(transactions).values({
+            userId: req.user.id,
+            ...input,
+            amount: (-amount).toString(),
+            status: "completed"
+          });
+
+          await tx.insert(transactions).values({
+            userId: recipient.id,
+            title: `From ${req.user.username}`,
+            amount: amount.toString(),
+            type: "credit",
+            category: input.category,
+            icon: "arrow-down-left",
+            status: "completed"
+          });
+
+          return { code: 201, body: { message: "Transfer successful" } };
+        } else {
+          // Pending transfer
+          await tx.update(accounts)
+            .set({ balance: (Number(account.balance) - amount).toString() })
+            .where(eq(accounts.id, account.id));
+
+          const [transaction] = await tx.insert(transactions).values({
+            userId: req.user.id,
+            ...input,
+            amount: (-amount).toString(),
+            status: "pending",
+            recipientCredential: input.title
+          }).returning();
+
+          return { code: 201, body: transaction };
+        }
+      });
+
+      res.status(result.code).json(result.body);
     } catch (err: any) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: "Invalid transaction data",
-        });
-      }
       console.error("Transaction error:", err);
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  app.get("/api/user-settings", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    let settings = await storage.getUserSettings(req.user.id);
-    if (!settings) {
-      settings = await storage.createUserSettings(req.user.id);
-    }
-    res.json(settings);
-  });
-
-  app.patch("/api/user-settings", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    try {
-      const settingsSchema = z.object({
-        theme: z.enum(["light", "dark"]).optional(),
-        emailNotifications: z.boolean().optional(),
-      });
-      const updates = settingsSchema.parse(req.body);
-      const settings = await storage.updateUserSettings(req.user.id, updates);
-      res.json(settings);
-    } catch (err) {
-      res.status(400).json({ message: "Invalid settings data" });
-    }
-  });
-
-  app.get("/api/user/profile", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    res.json({
-      firstName: req.user.firstName,
-      lastName: req.user.lastName,
-      middleName: req.user.middleName,
-      email: req.user.email,
-      phone: req.user.phone,
-      address: req.user.address,
-      country: req.user.country,
-      bio: req.user.bio,
-      twoFactorEnabled: req.user.twoFactorEnabled,
-    });
-  });
-
-  app.patch("/api/user/profile", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    try {
-      const profileSchema = z.object({
-        firstName: z.string().min(1).optional(),
-        lastName: z.string().min(1).optional(),
-        middleName: z.string().optional(),
-        address: z.string().min(1).optional(),
-        country: z.string().min(1).optional(),
-        bio: z.string().max(500).optional(),
-        twoFactorEnabled: z.boolean().optional(),
-      });
-      const updates = profileSchema.parse(req.body);
-      const user = await storage.updateUserInfo(req.user.id, updates);
-      res.json(user);
-    } catch (err) {
-      res.status(400).json({ message: "Invalid profile data" });
-    }
-  });
-
   app.post("/api/add-funds", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const idempotencyKey = req.headers["x-idempotency-key"] as string;
+    if (!idempotencyKey) {
+      return res.status(400).json({ message: "Idempotency key required" });
+    }
+
     try {
-      const { amount } = req.body;
-      const parsedAmount = z.coerce.number().positive().safeParse(amount);
-      if (!parsedAmount.success) {
-        return res.status(400).json({ message: "Invalid amount" });
-      }
-      
-      const amountVal = parsedAmount.data;
-      await storage.updateAccountBalance(req.user.id, amountVal.toString());
-      await storage.addDeposit(req.user.id, amount.toString());
-      await storage.createTransaction(req.user.id, {
-        title: "Funds Added",
-        amount: amount.toString(),
-        type: "credit",
-        category: "deposit",
-        icon: "plus",
-        status: "completed"
-      });
-      
-      // Send push notification
-      if (req.user.pushSubscription) {
-        try {
-          const subscription = JSON.parse(req.user.pushSubscription);
-          await webpush.sendNotification(
-            subscription,
-            JSON.stringify({ 
-              title: "Funds Added Successfully", 
-              body: `£${amount} has been added to your account.` 
-            })
-          );
-        } catch (err) {
-          console.error("Failed to send push notification:", err);
+      const result = await storage.executeIdempotentTransaction(req.user.id, idempotencyKey, async (tx) => {
+        const { amount } = req.body;
+        const parsedAmount = z.coerce.number().positive().safeParse(amount);
+        if (!parsedAmount.success) {
+          return { code: 400, body: { message: "Invalid amount" } };
         }
-      }
-      
-      const settings = await storage.getUserSettings(req.user.id);
-      res.status(201).json({ message: "Funds added successfully", settings });
+        
+        const amountVal = parsedAmount.data;
+        
+        await tx.update(accounts)
+          .set({ balance: sql`${accounts.balance} + ${amountVal.toString()}` })
+          .where(eq(accounts.userId, req.user.id));
+
+        await tx.insert(transactions).values({
+          userId: req.user.id,
+          title: "Funds Added",
+          amount: amountVal.toString(),
+          type: "credit",
+          category: "deposit",
+          icon: "plus",
+          status: "completed"
+        });
+
+        // Trigger settings update (simplified for transaction)
+        const [settings] = await tx.select().from(userSettings).where(eq(userSettings.userId, req.user.id)).for("update");
+        if (settings) {
+          const newTotal = Number(settings.totalDeposited) + amountVal;
+          await tx.update(userSettings)
+            .set({ 
+              totalDeposited: newTotal.toString(),
+              withdrawalEnabled: newTotal >= Number(settings.minDepositToActivate)
+            })
+            .where(eq(userSettings.userId, req.user.id));
+        }
+
+        return { code: 201, body: { message: "Funds added successfully" } };
+      });
+
+      res.status(result.code).json(result.body);
     } catch (err) {
       console.error("Add funds error:", err);
-      res.status(400).json({ message: "Failed to add funds" });
+      res.status(500).json({ message: "Failed to add funds" });
     }
   });
 

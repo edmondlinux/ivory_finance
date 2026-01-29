@@ -1,4 +1,4 @@
-import { users, transactions, accounts, withdrawals, userSettings, notifications, moneyRequests, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal, type UserSettings, type InsertUserSettings, type Notification, type InsertNotification, type MoneyRequest, type InsertMoneyRequest } from "@shared/schema";
+import { users, transactions, accounts, withdrawals, userSettings, notifications, moneyRequests, idempotencyKeys, type User, type InsertUser, type Transaction, type InsertTransaction, type Account, type InsertAccount, type Withdrawal, type InsertWithdrawal, type UserSettings, type InsertUserSettings, type Notification, type InsertNotification, type MoneyRequest, type InsertMoneyRequest, type IdempotencyKey } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 import session from "express-session";
@@ -44,6 +44,21 @@ export interface IStorage {
   createMoneyRequest(request: InsertMoneyRequest): Promise<MoneyRequest>;
   updateMoneyRequestStatus(requestId: number, status: string): Promise<MoneyRequest>;
   
+  // Idempotency and Atomic Operations
+  executeIdempotentTransaction<T>(
+    userId: number,
+    idempotencyKey: string,
+    operation: (tx: any) => Promise<{ code: number; body: T }>
+  ): Promise<{ code: number; body: T }>;
+  
+  transferFunds(
+    fromUserId: number,
+    toUserId: number,
+    amount: string,
+    category: string,
+    title: string
+  ): Promise<void>;
+
   sessionStore: session.Store;
 }
 
@@ -281,12 +296,12 @@ export class DatabaseStorage implements IStorage {
       if (request.status !== "pending") throw new Error("Request no longer pending");
 
       if (status === "accepted") {
-        const [senderAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.recipientId));
+        const [senderAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.recipientId)).for("update");
         if (!senderAccount || Number(senderAccount.balance) < Number(request.amount)) {
           throw new Error("INSUFFICIENT_BALANCE");
         }
 
-        const [recipientAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.requesterId));
+        const [recipientAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.requesterId)).for("update");
         if (!recipientAccount) throw new Error("Recipient account not found");
 
         // Execute fund transfer
@@ -327,6 +342,100 @@ export class DatabaseStorage implements IStorage {
         .returning();
       
       return updatedRequest;
+    });
+  }
+
+  async executeIdempotentTransaction<T>(
+    userId: number,
+    idempotencyKey: string,
+    operation: (tx: any) => Promise<{ code: number; body: T }>
+  ): Promise<{ code: number; body: T }> {
+    return await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(idempotencyKeys)
+        .where(eq(idempotencyKeys.key, idempotencyKey))
+        .for("update");
+
+      if (existing) {
+        if (existing.userId !== userId) throw new Error("Unauthorized idempotency key");
+        return {
+          code: existing.responseCode,
+          body: JSON.parse(existing.responseBody)
+        };
+      }
+
+      try {
+        const result = await operation(tx);
+        await tx.insert(idempotencyKeys).values({
+          key: idempotencyKey,
+          userId,
+          responseCode: result.code,
+          responseBody: JSON.stringify(result.body)
+        });
+        return result;
+      } catch (err: any) {
+        // Log the error and rollback (handled by tx closure)
+        throw err;
+      }
+    });
+  }
+
+  async transferFunds(
+    fromUserId: number,
+    toUserId: number,
+    amount: string,
+    category: string,
+    title: string
+  ): Promise<void> {
+    await db.transaction(async (tx) => {
+      const [fromAccount] = await tx.select().from(accounts).where(eq(accounts.userId, fromUserId)).for("update");
+      const [toAccount] = await tx.select().from(accounts).where(eq(accounts.userId, toUserId)).for("update");
+
+      if (!fromAccount || Number(fromAccount.balance) < Number(amount)) {
+        throw new Error("INSUFFICIENT_BALANCE");
+      }
+      if (!toAccount) throw new Error("RECIPIENT_ACCOUNT_NOT_FOUND");
+
+      // Lock funds
+      await tx.update(accounts)
+        .set({ 
+          balance: (Number(fromAccount.balance) - Number(amount)).toString(),
+          lockedBalance: (Number(fromAccount.lockedBalance) + Number(amount)).toString()
+        })
+        .where(eq(accounts.id, fromAccount.id));
+
+      // Finalize Transfer
+      await tx.update(accounts)
+        .set({ 
+          lockedBalance: sql`${accounts.lockedBalance} - ${amount}`
+        })
+        .where(eq(accounts.id, fromAccount.id));
+
+      await tx.update(accounts)
+        .set({ balance: (Number(toAccount.balance) + Number(amount)).toString() })
+        .where(eq(accounts.id, toAccount.id));
+
+      // Record transactions
+      await tx.insert(transactions).values({
+        userId: fromUserId,
+        title: `Transfer to ${title}`,
+        amount: (-Number(amount)).toString(),
+        type: "debit",
+        category,
+        icon: "arrow-up-right",
+        status: "completed"
+      });
+
+      await tx.insert(transactions).values({
+        userId: toUserId,
+        title: `Transfer from user #${fromUserId}`,
+        amount,
+        type: "credit",
+        category,
+        icon: "arrow-down-left",
+        status: "completed"
+      });
     });
   }
 }
