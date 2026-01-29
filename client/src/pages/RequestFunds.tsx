@@ -65,6 +65,8 @@ export default function RequestFunds() {
     requestMutation.mutate({ recipientUsername, amount, note });
   };
 
+  
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "pending": return <Clock className="h-3 w-3 text-yellow-500" />;

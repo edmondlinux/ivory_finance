@@ -11,7 +11,7 @@ export default function Dashboard() {
   const { data: stats, isLoading } = useDashboardStats();
   const { user } = useUser();
 
-  const displayName = user ? `${user.firstName} ${user.lastName}` : "Alex Morgan";
+  const displayName = user ? `${user.firstName} ${user.lastName}` : "Dear User";
 
   return (
     <div className="bg-background">

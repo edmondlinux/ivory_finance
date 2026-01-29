@@ -98,8 +98,21 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getTransactions(userId: number): Promise<Transaction[]> {
-    return await db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(transactions.date);
+  async getTransactions(userId: number): Promise<(Transaction & { senderName?: string; recipientName?: string })[]> {
+    const results = await db
+      .select({
+        transaction: transactions,
+        sender: users,
+      })
+      .from(transactions)
+      .leftJoin(users, eq(transactions.userId, users.id))
+      .where(eq(transactions.userId, userId))
+      .orderBy(transactions.date);
+
+    return results.map(r => ({
+      ...r.transaction,
+      senderName: r.sender ? `${r.sender.firstName} ${r.sender.lastName}` : undefined,
+    }));
   }
 
   async createTransaction(userId: number, insertTransaction: Omit<InsertTransaction, "userId">): Promise<Transaction> {
@@ -193,7 +206,7 @@ export class DatabaseStorage implements IStorage {
         await tx.update(transactions).set({ status: "completed" }).where(eq(transactions.id, t.id));
         await tx.insert(transactions).values({
           userId: user.id,
-          title: `Received from User ${t.userId}`,
+          title: `Received from ${user.firstName} ${user.lastName}`,
           amount: Math.abs(Number(t.amount)).toFixed(2).toString(),
           type: "credit",
           category: "transfer",
@@ -270,13 +283,29 @@ export class DatabaseStorage implements IStorage {
     await db.update(notifications).set({ read: true }).where(eq(notifications.id, notificationId));
   }
 
-  async getMoneyRequests(userId: number): Promise<MoneyRequest[]> {
-    return await db.select().from(moneyRequests).where(
-      or(
-        eq(moneyRequests.requesterId, userId),
-        eq(moneyRequests.recipientId, userId)
+  async getMoneyRequests(userId: number): Promise<(MoneyRequest & { requesterName: string; recipientName: string })[]> {
+    const results = await db
+      .select({
+        request: moneyRequests,
+        requester: users,
+        recipient: sql<User>`r`,
+      })
+      .from(moneyRequests)
+      .leftJoin(users, eq(moneyRequests.requesterId, users.id))
+      .leftJoin(sql`${users} as r`, eq(moneyRequests.recipientId, sql`r.id`))
+      .where(
+        or(
+          eq(moneyRequests.requesterId, userId),
+          eq(moneyRequests.recipientId, userId)
+        )
       )
-    ).orderBy(sql`${moneyRequests.createdAt} DESC`);
+      .orderBy(sql`${moneyRequests.createdAt} DESC`);
+
+    return results.map(r => ({
+      ...r.request,
+      requesterName: r.requester ? `${r.requester.firstName} ${r.requester.lastName}` : "Unknown",
+      recipientName: (r.recipient as any) ? `${(r.recipient as any).firstName} ${(r.recipient as any).lastName}` : "Unknown",
+    }));
   }
 
   async createMoneyRequest(insertRequest: InsertMoneyRequest): Promise<MoneyRequest> {

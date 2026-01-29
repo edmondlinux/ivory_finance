@@ -79,7 +79,7 @@ export async function registerRoutes(
 
           await tx.insert(transactions).values({
             userId: recipient.id,
-            title: `From ${req.user.username}`,
+            title: `From ${req.user.firstName} ${req.user.lastName}`,
             amount: amount.toString(),
             type: "credit",
             category: input.category,
