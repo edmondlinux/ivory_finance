@@ -62,21 +62,3 @@ export function useAccounts() {
     },
   });
 }
-
-export function useReverseTransaction() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const res = await fetch(`/api/transactions/${id}/reversal`, {
-        method: "POST",
-      });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.transactions.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.dashboard.getStats.path] });
-      queryClient.invalidateQueries({ queryKey: [api.accounts.list.path] });
-    },
-  });
-}

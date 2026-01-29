@@ -80,28 +80,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTransactions(userId: number): Promise<Transaction[]> {
-    const userTransactions = await db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(sql`${transactions.date} DESC`);
-    
-    // Enrich transactions with recipient name if applicable
-    const enrichedTransactions = await Promise.all(userTransactions.map(async (tx) => {
-      if (tx.recipientCredential && tx.category === 'transfer') {
-        const [recipient] = await db.select().from(users).where(
-          or(
-            eq(users.username, tx.recipientCredential),
-            eq(users.email, tx.recipientCredential),
-            eq(users.phone, tx.recipientCredential)
-          )
-        );
-        
-        if (recipient) {
-          const fullName = [recipient.firstName, recipient.middleName, recipient.lastName].filter(Boolean).join(' ');
-          return { ...tx, title: `Transfer to ${fullName}` };
-        }
-      }
-      return tx;
-    }));
-    
-    return enrichedTransactions;
+    return await db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(transactions.date);
   }
 
   async createTransaction(userId: number, insertTransaction: Omit<InsertTransaction, "userId">): Promise<Transaction> {
