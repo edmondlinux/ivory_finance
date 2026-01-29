@@ -19,6 +19,16 @@ export default function AccountSettings() {
 
   const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
     queryKey: ["/api/user-settings"],
+    initialData: {
+      id: 0,
+      userId: user?.id || 0,
+      minDepositToActivate: "50",
+      minWithdrawalAmount: "50",
+      totalDeposited: "0",
+      withdrawalEnabled: false,
+      theme: "light",
+      emailNotifications: true,
+    } as UserSettings,
   });
 
   const profileMutation = useMutation({
