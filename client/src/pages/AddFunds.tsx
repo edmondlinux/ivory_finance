@@ -45,7 +45,10 @@ export default function AddFunds() {
   const onSubmit = async (data: z.infer<typeof addFundsSchema>) => {
     setIsSubmitting(true);
     try {
-      const res = await apiRequest("POST", "/api/add-funds", { amount: data.amount });
+      const idempotencyKey = crypto.randomUUID();
+      const res = await apiRequest("POST", "/api/add-funds", { amount: data.amount }, {
+        "X-Idempotency-Key": idempotencyKey
+      });
       if (res.ok) {
         setAddedAmount(data.amount);
         setSuccess(true);
