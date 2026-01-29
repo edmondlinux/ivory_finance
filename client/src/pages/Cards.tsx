@@ -38,7 +38,7 @@ export default function Cards() {
   };
 
   return (
-    <div className="bg-background px-4 py-5 space-y-6">
+    <div className="bg-background px-4 py-5 space-y-6 overflow-x-hidden">
       <header className="flex justify-between items-center gap-2">
         <h1 className="text-xl font-bold">My Cards</h1>
         <Button size="icon" variant="ghost" className="rounded-full bg-secondary">
