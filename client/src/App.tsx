@@ -9,6 +9,7 @@ import Cards from "@/pages/Cards";
 import Payments from "@/pages/Payments";
 import History from "@/pages/History";
 import Profile from "@/pages/Profile";
+import AccountSettings from "@/pages/AccountSettings";
 import AdminDashboard from "@/pages/AdminDashboard";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
@@ -22,13 +23,6 @@ const PrivacySecurity = () => (
   <div className="p-4">
     <h1 className="text-xl font-bold mb-4">Privacy & Security</h1>
     <p className="text-muted-foreground text-sm">Security settings and privacy controls will appear here.</p>
-  </div>
-);
-
-const AccountSettings = () => (
-  <div className="p-4">
-    <h1 className="text-xl font-bold mb-4">Account Settings</h1>
-    <p className="text-muted-foreground text-sm">Update your personal information and account preferences.</p>
   </div>
 );
 

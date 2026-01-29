@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertTransaction } from "@shared/routes";
+import { api } from "@shared/routes";
+import { type InsertTransaction } from "@shared/schema";
 
 export function useDashboardStats() {
   return useQuery({
