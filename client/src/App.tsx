@@ -15,6 +15,7 @@ import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
 import AddFunds from "@/pages/AddFunds";
 import Notifications from "@/pages/Notifications";
+import RequestFunds from "@/pages/RequestFunds";
 import { useUser } from "@/hooks/use-user";
 import { Loader2 } from "lucide-react";
 
@@ -23,13 +24,6 @@ const PrivacySecurity = () => (
   <div className="p-4">
     <h1 className="text-xl font-bold mb-4">Privacy & Security</h1>
     <p className="text-muted-foreground text-sm">Security settings and privacy controls will appear here.</p>
-  </div>
-);
-
-const RequestFunds = () => (
-  <div className="p-4">
-    <h1 className="text-xl font-bold mb-4">Request Funds</h1>
-    <p className="text-muted-foreground text-sm">Request money from your friends and family.</p>
   </div>
 );
 
