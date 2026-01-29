@@ -285,15 +285,24 @@ export async function registerRoutes(
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dayName = days[d.getDay()];
-      const dayStart = new Date(d.setHours(0, 0, 0, 0));
-      const dayEnd = new Date(d.setHours(23, 59, 59, 999));
+      
+      const dayStart = new Date(d);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(d);
+      dayEnd.setHours(23, 59, 59, 999);
       
       const dayAmount = transactionsList
-        .filter(t => t.type === 'debit' && t.status === 'completed' && new Date(t.date) >= dayStart && new Date(t.date) <= dayEnd)
+        .filter(t => {
+          const tDate = new Date(t.date);
+          return t.type === 'debit' && t.status === 'completed' && tDate >= dayStart && tDate <= dayEnd;
+        })
         .reduce((acc, curr) => acc + Math.abs(Number(curr.amount)), 0);
 
       const dayIncome = transactionsList
-        .filter(t => t.type === 'credit' && t.status === 'completed' && new Date(t.date) >= dayStart && new Date(t.date) <= dayEnd)
+        .filter(t => {
+          const tDate = new Date(t.date);
+          return t.type === 'credit' && t.status === 'completed' && tDate >= dayStart && tDate <= dayEnd;
+        })
         .reduce((acc, curr) => acc + Number(curr.amount), 0);
         
       chartData.push({ name: dayName, amount: dayAmount, income: dayIncome });
