@@ -514,20 +514,30 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Request not found" });
       }
 
+      if (request.status !== "pending") {
+        return res.status(400).json({ message: "Request status can only be updated if it is pending" });
+      }
+
+      const validStatuses = ["accepted", "rejected", "cancelled"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+
       // Security: Only recipient can accept/reject, requester can only cancel
       if (status === "accepted" || status === "rejected") {
         if (request.recipientId !== req.user.id) {
-          return res.status(403).json({ message: "Unauthorized to update this request status" });
+          return res.status(403).json({ message: "Only the recipient can accept or reject this request" });
         }
       } else if (status === "cancelled") {
         if (request.requesterId !== req.user.id) {
-          return res.status(403).json({ message: "Unauthorized to cancel this request" });
+          return res.status(403).json({ message: "Only the requester can cancel this request" });
         }
       }
 
       const updatedRequest = await storage.updateMoneyRequestStatus(requestId, status);
       res.json(updatedRequest);
     } catch (err) {
+      console.error("Money request status update error:", err);
       res.status(400).json({ message: "Failed to update request status" });
     }
   });
