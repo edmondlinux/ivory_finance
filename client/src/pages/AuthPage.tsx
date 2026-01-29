@@ -106,10 +106,14 @@ function LoginForm({ onSubmit }: { onSubmit: (data: any) => Promise<any> }) {
   });
 
   const handleSubmit = async (data: any) => {
-    const result = await onSubmit(data);
-    if (!result.ok) {
-      const errorText = await result.text();
-      toast({ variant: "destructive", title: "Login Failed", description: errorText });
+    try {
+      const result = await onSubmit(data);
+      if (!result.ok) {
+        const errorText = await result.text();
+        toast({ variant: "destructive", title: "Login Failed", description: errorText });
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Login Failed", description: error.message });
     }
   };
 
