@@ -112,6 +112,56 @@ export async function registerRoutes(
     res.json(settings);
   });
 
+  app.patch("/api/user-settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const settingsSchema = z.object({
+        theme: z.enum(["light", "dark"]).optional(),
+        emailNotifications: z.boolean().optional(),
+      });
+      const updates = settingsSchema.parse(req.body);
+      const settings = await storage.updateUserSettings(req.user.id, updates);
+      res.json(settings);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid settings data" });
+    }
+  });
+
+  app.get("/api/user/profile", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    res.json({
+      firstName: req.user.firstName,
+      lastName: req.user.lastName,
+      middleName: req.user.middleName,
+      email: req.user.email,
+      phone: req.user.phone,
+      address: req.user.address,
+      country: req.user.country,
+      bio: req.user.bio,
+      twoFactorEnabled: req.user.twoFactorEnabled,
+    });
+  });
+
+  app.patch("/api/user/profile", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const profileSchema = z.object({
+        firstName: z.string().min(1).optional(),
+        lastName: z.string().min(1).optional(),
+        middleName: z.string().optional(),
+        address: z.string().min(1).optional(),
+        country: z.string().min(1).optional(),
+        bio: z.string().max(500).optional(),
+        twoFactorEnabled: z.boolean().optional(),
+      });
+      const updates = profileSchema.parse(req.body);
+      const user = await storage.updateUserInfo(req.user.id, updates);
+      res.json(user);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid profile data" });
+    }
+  });
+
   app.post("/api/add-funds", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
