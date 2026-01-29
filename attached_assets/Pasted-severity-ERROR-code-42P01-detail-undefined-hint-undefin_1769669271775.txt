@@ -1,0 +1,40 @@
+severity: 'ERROR',
+code: '42P01',
+detail: undefined,
+hint: undefined,
+position: '78',
+internalPosition: undefined,
+internalQuery: undefined,
+where: undefined,
+schema: undefined,
+table: undefined,
+column: undefined,
+dataType: undefined,
+constraint: undefined,
+file: 'parse_relation.c',
+line: '1452',
+routine: 'parserOpenTable'
+}
+
+6:43:38 AM [express] POST /api/add-funds 500 in 11ms :: 
+{"message":"Failed to add funds"}
+
+6:43:50 AM [express] GET /api/user 304 in 5ms :: 
+{"id":4,"username":"admin2","password":"$2b$10$3dJeeQfKfhhg.uZMb3vwYuHj2QWVydpMaAvXXXvYJXFsTEHqXVMqm","email":"zellpay.sup@aol.com","phone":"675445775444","firstName":"Eric","lastName":"King","middleName":"The","country":"United Kingdom","address":"Rruuu trfr","isAdmin":true,"pushToken":null,"pushSubscription":null,"bio":null,"twoFactorEnabled":false}
+
+6:43:34 AM [express] GET /api/dashboard/stats 304 in 6ms :: 
+{"totalBalance":"0.00","monthlySpending":"0.00","income":"0.00","percentageChange":"0.0","chartData":[{"name":"Fri","amount":0,"income":0},{"name":"Sat","amount":0,"income":0},{"name":"Sun","amount":0,"income":0},{"name":"Mon","amount":0,"income":0},{"name":"Tue","amount":0,"income":0},{"name":"Wed","amount":0,"income":0},{"name":"Thu","amount":0,"income":0}]}
+
+6:43:35 AM [express] GET /api/transactions 304 in 6ms :: 
+[]
+
+6:43:36 AM [express] GET /api/user-settings 200 in 11ms
+
+Add funds error: error: relation "idempotency_keys" does not exist
+    at /home/runner/workspace/node_modules/pg/lib/client.js:545:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/node_modules/src/node-postgres/session.ts:104:19)
+    at async <anonymous> (/home/runner/workspace/server/storage.ts:354:26)
+    at async NodePgSession.transaction (/home/runner/workspace/node_modules/src/node-postgres/session.ts:193:19)
+    at async DatabaseStorage.executeIdempotentTransaction (/home/runner/workspace/server/storage.ts:353:12)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:125:22)
