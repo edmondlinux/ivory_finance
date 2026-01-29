@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false).notNull(),
   pushToken: text("push_token"),
   pushSubscription: text("push_subscription"),
+  bio: text("bio"),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),
 });
 
 export const transactions = pgTable("transactions", {
@@ -29,6 +31,16 @@ export const transactions = pgTable("transactions", {
   date: timestamp("date").defaultNow().notNull(),
   status: text("status", { enum: ["completed", "pending", "refunded"] }).default("completed").notNull(),
   recipientCredential: text("recipient_credential"),
+});
+
+export const moneyRequests = pgTable("money_requests", {
+  id: serial("id").primaryKey(),
+  requesterId: integer("requester_id").references(() => users.id).notNull(),
+  recipientId: integer("recipient_id").references(() => users.id).notNull(),
+  amount: numeric("amount").notNull(),
+  status: text("status", { enum: ["pending", "accepted", "declined", "cancelled"] }).default("pending").notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const accounts = pgTable("accounts", {
@@ -58,6 +70,8 @@ export const userSettings = pgTable("user_settings", {
   minWithdrawalAmount: numeric("min_withdrawal_amount").default("50").notNull(),
   totalDeposited: numeric("total_deposited").default("0").notNull(),
   withdrawalEnabled: boolean("withdrawal_enabled").default(false).notNull(),
+  theme: text("theme").default("light").notNull(),
+  emailNotifications: boolean("email_notifications").default(true).notNull(),
 });
 
 export const notifications = pgTable("notifications", {
@@ -94,22 +108,32 @@ export const insertTransactionSchema = createInsertSchema(transactions, {
   title: z.string().min(1).max(100),
   category: z.string().min(1).max(50),
 }).omit({ id: true, date: true });
+
+export const insertMoneyRequestSchema = createInsertSchema(moneyRequests, {
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  note: z.string().max(200).optional(),
+}).omit({ id: true, createdAt: true });
+
 export const insertAccountSchema = createInsertSchema(accounts, {
   balance: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid balance format"),
   accountNumber: z.string().length(8),
 }).omit({ id: true });
+
 export const insertWithdrawalSchema = createInsertSchema(withdrawals, {
   amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
   sortCode: z.string().length(6).regex(/^\d+$/, "Sort code must be numeric"),
   accountNumber: z.string().length(8).regex(/^\d+$/, "Account number must be numeric"),
   accountName: z.string().min(1).max(100),
 }).omit({ id: true, date: true });
+
 export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+export type MoneyRequest = typeof moneyRequests.$inferSelect;
+export type InsertMoneyRequest = z.infer<typeof insertMoneyRequestSchema>;
 export type Account = typeof accounts.$inferSelect;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type Withdrawal = typeof withdrawals.$inferSelect;
