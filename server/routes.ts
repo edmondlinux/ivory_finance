@@ -5,7 +5,8 @@ import { setupAuth } from "./auth";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { insertWithdrawalSchema } from "@shared/schema";
+import { insertWithdrawalSchema, accounts, transactions, userSettings } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 import webpush from "web-push";
 
