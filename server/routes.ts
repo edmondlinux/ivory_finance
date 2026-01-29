@@ -536,9 +536,12 @@ export async function registerRoutes(
 
       const updatedRequest = await storage.updateMoneyRequestStatus(requestId, status);
       res.json(updatedRequest);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Money request status update error:", err);
-      res.status(400).json({ message: "Failed to update request status" });
+      if (err.message === "INSUFFICIENT_BALANCE") {
+        return res.status(400).json({ message: "Insufficient balance to fulfill this request" });
+      }
+      res.status(400).json({ message: err.message || "Failed to update request status" });
     }
   });
 

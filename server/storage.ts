@@ -270,12 +270,64 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateMoneyRequestStatus(requestId: number, status: string): Promise<MoneyRequest> {
-    const [request] = await db
-      .update(moneyRequests)
-      .set({ status: status as any, updatedAt: new Date() })
-      .where(eq(moneyRequests.id, requestId))
-      .returning();
-    return request;
+    return await db.transaction(async (tx) => {
+      const [request] = await tx
+        .select()
+        .from(moneyRequests)
+        .where(eq(moneyRequests.id, requestId))
+        .for("update"); // Row-level lock to prevent race conditions
+
+      if (!request) throw new Error("Request not found");
+      if (request.status !== "pending") throw new Error("Request no longer pending");
+
+      if (status === "accepted") {
+        const [senderAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.recipientId));
+        if (!senderAccount || Number(senderAccount.balance) < Number(request.amount)) {
+          throw new Error("INSUFFICIENT_BALANCE");
+        }
+
+        const [recipientAccount] = await tx.select().from(accounts).where(eq(accounts.userId, request.requesterId));
+        if (!recipientAccount) throw new Error("Recipient account not found");
+
+        // Execute fund transfer
+        await tx.update(accounts)
+          .set({ balance: (Number(senderAccount.balance) - Number(request.amount)).toString() })
+          .where(eq(accounts.id, senderAccount.id));
+
+        await tx.update(accounts)
+          .set({ balance: (Number(recipientAccount.balance) + Number(request.amount)).toString() })
+          .where(eq(accounts.id, recipientAccount.id));
+
+        // Create audit transactions
+        await tx.insert(transactions).values({
+          userId: request.recipientId,
+          title: `Request paid to user #${request.requesterId}`,
+          amount: (-Number(request.amount)).toString(),
+          type: "debit",
+          category: "transfer",
+          icon: "arrow-up-right",
+          status: "completed"
+        });
+
+        await tx.insert(transactions).values({
+          userId: request.requesterId,
+          title: `Money received from user #${request.recipientId}`,
+          amount: Number(request.amount).toString(),
+          type: "credit",
+          category: "transfer",
+          icon: "arrow-down-left",
+          status: "completed"
+        });
+      }
+
+      const [updatedRequest] = await tx
+        .update(moneyRequests)
+        .set({ status: status as any, updatedAt: new Date() })
+        .where(eq(moneyRequests.id, requestId))
+        .returning();
+      
+      return updatedRequest;
+    });
   }
 }
 
